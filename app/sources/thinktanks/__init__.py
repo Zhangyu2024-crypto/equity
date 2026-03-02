@@ -27,8 +27,7 @@ class CFRSource(RssSource):
     category = "world"
 
     feeds = [
-        ("https://www.cfr.org/rss/feed/blog", "world"),
-        ("https://www.cfr.org/rss/feed/analysis", "world"),
+        ("https://www.cfr.org/feed/all", "world"),
     ]
 
 
@@ -56,7 +55,7 @@ class ChathamHouseSource(RssSource):
     category = "world"
 
     feeds = [
-        ("https://www.chathamhouse.org/rss/all", "world"),
+        ("https://www.chathamhouse.org/feed/rss.xml", "world"),
     ]
 
 
