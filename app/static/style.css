@@ -200,6 +200,19 @@ a { color: inherit; text-decoration: none; }
   color: var(--ag);
 }
 
+/* Region tab colours */
+.tab.region-tab { --ag: var(--brand); }
+.tab.region-tab.active {
+  background: color-mix(in srgb, var(--brand) 12%, white);
+  border-color: var(--brand);
+  color: var(--brand);
+}
+.tab.region-tab:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 6%, white);
+}
+
 /* Category tab colours */
 .tab.cat-world      { --ag: var(--cat-world); }
 .tab.cat-business   { --ag: var(--cat-business); }
@@ -284,6 +297,27 @@ a { color: inherit; text-decoration: none; }
   background: color-mix(in srgb, var(--cat-politics) 12%, white);
   color: var(--cat-politics);
   border: 1px solid color-mix(in srgb, var(--cat-politics) 30%, white);
+}
+
+/* ── Region badge ────────────────────────────────────────────── */
+
+.region-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: color-mix(in srgb, var(--brand) 10%, white);
+  color: var(--brand);
+  border: 1px solid color-mix(in srgb, var(--brand) 25%, white);
+}
+
+.toolbar-label {
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 /* ── Source pill ────────────��─────────────────────────────────── */

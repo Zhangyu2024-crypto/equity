@@ -1,0 +1,201 @@
+{% extends "admin/base.html" %}
+{% set active_page = "sources" %}
+{% block title %}Sources{% endblock %}
+{% block page_title %}News Sources ({{ total }} runtime){% endblock %}
+
+{% block content %}
+<div class="kpi-grid" style="margin-bottom:1rem">
+  <div class="kpi-card kpi-accent">
+    <div class="kpi-value">{{ tier_counts.get(1, 0) }}</div>
+    <div class="kpi-label">Tier 1 (5 min)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value">{{ tier_counts.get(2, 0) }}</div>
+    <div class="kpi-label">Tier 2 (25 min)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value">{{ tier_counts.get(3, 0) }}</div>
+    <div class="kpi-label">Tier 3 (60 min)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value">{{ custom_total }}</div>
+    <div class="kpi-label">Custom Sources</div>
+  </div>
+</div>
+
+{% if custom_ok %}
+<div class="alert alert-success">{{ custom_ok }}</div>
+{% endif %}
+{% if custom_error %}
+<div class="alert alert-danger">{{ custom_error }}</div>
+{% endif %}
+
+{# ── Add / Edit Custom Source Form ──────────────────────── #}
+<div class="admin-panel">
+  <h3 class="panel-title">{% if edit_form.id %}Edit Custom Source{% else %}Add Custom Source{% endif %}</h3>
+  <form id="custom-source-form" method="post"
+        action="{% if edit_form.id %}{{ url_for('admin_custom_source_update', source_id=edit_form.id) }}{% else %}{{ url_for('admin_custom_source_create') }}{% endif %}"
+        class="custom-source-form">
+    <div class="custom-form-grid">
+      <div class="form-field">
+        <label for="cs-name">Name (slug)</label>
+        <input id="cs-name" class="admin-input" type="text" name="name" required
+               value="{{ edit_form.name }}" placeholder="my_news_source">
+      </div>
+      <div class="form-field">
+        <label for="cs-display">Display Name</label>
+        <input id="cs-display" class="admin-input" type="text" name="display_name" required
+               value="{{ edit_form.display_name }}" placeholder="My News Source">
+      </div>
+      <div class="form-field">
+        <label for="cs-country">Country</label>
+        <input id="cs-country" class="admin-input" type="text" name="country"
+               value="{{ edit_form.country }}" placeholder="us">
+      </div>
+      <div class="form-field">
+        <label for="cs-language">Language</label>
+        <input id="cs-language" class="admin-input" type="text" name="language"
+               value="{{ edit_form.language }}" placeholder="en">
+      </div>
+      <div class="form-field">
+        <label for="cs-category">Default Category</label>
+        <input id="cs-category" class="admin-input" type="text" name="category"
+               value="{{ edit_form.category }}" placeholder="general">
+      </div>
+      <div class="form-field">
+        <label for="cs-tier">Tier</label>
+        <select id="cs-tier" class="search-select" name="tier">
+          <option value="1" {% if edit_form.tier == 1 %}selected{% endif %}>1 (5 min)</option>
+          <option value="2" {% if edit_form.tier == 2 %}selected{% endif %}>2 (25 min)</option>
+          <option value="3" {% if edit_form.tier == 3 %}selected{% endif %}>3 (60 min)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-field">
+      <label for="cs-feeds">Feeds (one per line; optional category via <code>|</code> or <code>,</code>)</label>
+      <textarea id="cs-feeds" class="admin-textarea" name="feeds" required
+                placeholder="https://example.com/rss.xml | world&#10;https://example.com/business.xml | business">{{ edit_form.feeds_text }}</textarea>
+    </div>
+    <label class="checkbox-row">
+      <input type="checkbox" name="is_active" value="1"
+             {% if edit_form.is_active %}checked{% endif %}>
+      Active (included in polling)
+    </label>
+    <div class="detail-actions">
+      <button class="btn btn-sm btn-accent admin-async-btn" type="submit"
+              data-loading="{% if edit_form.id %}Updating...{% else %}Creating...{% endif %}">
+        {% if edit_form.id %}Update{% else %}Create{% endif %}
+      </button>
+      <button class="btn btn-sm btn-outline-dark" type="button"
+              data-custom-test-btn
+              data-endpoint="{{ url_for('admin_custom_source_test') }}">
+        Test Feed
+      </button>
+      {% if edit_form.id %}
+      <a class="btn btn-sm btn-outline-dark" href="{{ url_for('admin_sources') }}">Cancel</a>
+      {% endif %}
+    </div>
+    <div class="custom-test-result" data-custom-test-output></div>
+  </form>
+</div>
+
+{# ── Custom Sources Table ───────────────────────────────── #}
+<div class="admin-panel">
+  <h3 class="panel-title">Custom Sources ({{ custom_total }})</h3>
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Status</th>
+        <th>Tier</th>
+        <th>Name</th>
+        <th>Display Name</th>
+        <th>Region</th>
+        <th>Country</th>
+        <th>Feeds</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if custom_sources|length == 0 %}
+      <tr><td colspan="8" class="empty-cell">No custom sources configured yet.</td></tr>
+      {% endif %}
+      {% for s in custom_sources %}
+      <tr>
+        <td>
+          {% if s.is_active %}<span class="badge badge-ok">active</span>
+          {% else %}<span class="badge badge-off">disabled</span>{% endif %}
+          {% if s.loaded %}<span class="badge badge-ok">loaded</span>
+          {% else %}<span class="badge">not loaded</span>{% endif %}
+        </td>
+        <td>
+          {% if s.tier == 1 %}<span class="badge badge-tier1">T1</span>
+          {% elif s.tier == 2 %}<span class="badge badge-tier2">T2</span>
+          {% else %}<span class="badge badge-tier3">T3</span>{% endif %}
+        </td>
+        <td><code>{{ s.name }}</code></td>
+        <td>{{ s.display_name }}</td>
+        <td><span class="badge">{{ s.region_display[1] }} {{ s.region_display[0] }}</span></td>
+        <td><code>{{ s.country }}</code></td>
+        <td>{{ s.feed_count }}</td>
+        <td class="cell-actions">
+          {% if s.loaded and s.is_active %}
+          <form method="post" action="{{ url_for('admin_source_refresh', name=s.name) }}" class="inline-form">
+            <button class="btn btn-sm btn-accent admin-async-btn" type="submit"
+                    data-loading="Fetching...">Refresh</button>
+          </form>
+          {% endif %}
+          <a class="btn btn-sm btn-outline-dark" href="{{ url_for('admin_sources') }}?edit_id={{ s.id }}">Edit</a>
+          <form method="post" action="{{ url_for('admin_custom_source_delete', source_id=s.id) }}"
+                class="inline-form custom-delete-form">
+            <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{# ── Built-in Sources Table ─────────────────────────────── #}
+<div class="admin-panel">
+  <h3 class="panel-title">Built-in Sources ({{ built_in_total }})</h3>
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Tier</th>
+        <th>Name</th>
+        <th>Display Name</th>
+        <th>Region</th>
+        <th>Country</th>
+        <th>Feeds</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if sources|length == 0 %}
+      <tr><td colspan="7" class="empty-cell">No built-in sources loaded.</td></tr>
+      {% endif %}
+      {% for s in sources %}
+      <tr>
+        <td>
+          {% if s.tier == 1 %}<span class="badge badge-tier1">T1</span>
+          {% elif s.tier == 2 %}<span class="badge badge-tier2">T2</span>
+          {% else %}<span class="badge badge-tier3">T3</span>{% endif %}
+        </td>
+        <td><code>{{ s.name }}</code></td>
+        <td>{{ s.display_name }}</td>
+        <td><span class="badge">{{ s.region_display[1] }} {{ s.region_display[0] }}</span></td>
+        <td><code>{{ s.country }}</code></td>
+        <td>{{ s.feed_count }}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin_source_refresh', name=s.name) }}" class="inline-form">
+            <button class="btn btn-sm btn-accent admin-async-btn" type="submit"
+                    data-loading="Fetching...">Refresh</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

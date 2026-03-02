@@ -13,9 +13,23 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.config import settings
 from app.models import Article
 from app.sources.base import BaseSource
-from app.sources.registry import build_sources
+from app.sources.news._tiering import DEFAULT_TIER_INTERVALS, VALID_TIERS
+from app.sources.registry import build_custom_sources, build_sources
 
 logger = logging.getLogger(__name__)
+
+
+def _poll_seconds(tier: int) -> int:
+    """Return polling interval for a tier, with env-var override support."""
+    env_key = f"poll_interval_tier{tier}_seconds"
+    raw = getattr(settings, env_key, None)
+    try:
+        val = int(raw)  # type: ignore[arg-type]
+        if val > 0:
+            return val
+    except (TypeError, ValueError):
+        pass
+    return DEFAULT_TIER_INTERVALS[tier]
 
 
 class Aggregator:
@@ -28,6 +42,30 @@ class Aggregator:
     ) -> None:
         self.session_factory = session_factory
         self.sources: list[BaseSource] = list(sources) if sources is not None else build_sources()
+        self._inject_session_factories(self.sources)
+
+    def _inject_session_factories(self, sources: list[BaseSource]) -> None:
+        for src in sources:
+            inject = getattr(src, "set_session_factory", None)
+            if callable(inject):
+                inject(self.session_factory)
+
+    async def reload_sources(self) -> list[BaseSource]:
+        """Rebuild source list from code-discovered + DB custom sources."""
+        built_in = build_sources()
+        async with self.session_factory() as session:
+            custom = await build_custom_sources(
+                session,
+                existing_names={s.name for s in built_in},
+            )
+        merged = built_in + custom
+        self._inject_session_factories(merged)
+        self.sources = merged
+        logger.info(
+            "Source registry reloaded: builtin=%d custom=%d total=%d",
+            len(built_in), len(custom), len(merged),
+        )
+        return merged
 
     def source_names(self) -> list[str]:
         return [s.name for s in self.sources]
@@ -39,6 +77,20 @@ class Aggregator:
     def sources_for_country(self, country: str) -> list[BaseSource]:
         code = BaseSource.normalize_country(country)
         return [s for s in self.sources if s.country == code]
+
+    def sources_for_tier(self, tier: int) -> list[BaseSource]:
+        """Return sources belonging to a given tier (1, 2, or 3)."""
+        return [s for s in self.sources if getattr(s, "tier", 3) == tier]
+
+    async def refresh_tier(self, tier: int) -> list[dict[str, Any]]:
+        """Refresh only sources in the specified tier."""
+        targets = self.sources_for_tier(tier)
+        if not targets:
+            logger.debug("No sources for tier %d", tier)
+            return []
+        logger.info("Refreshing tier %d (%d sources)", tier, len(targets))
+        tasks = [self._safe_refresh(src) for src in targets]
+        return await asyncio.gather(*tasks)
 
     async def refresh_all(self) -> list[dict[str, Any]]:
         """Refresh every source concurrently; each source is isolated."""
@@ -112,6 +164,17 @@ class Aggregator:
                 "published_at": item.get("published_at"),
                 "fetched_at": now,
                 "content_hash": item.get("content_hash"),
+                "platform": item.get("platform") or "rss",
+                "platform_item_id": item.get("platform_item_id"),
+                "content_text": item.get("content_text"),
+                "author_id": item.get("author_id"),
+                "author_name": item.get("author_name"),
+                "author_handle": item.get("author_handle"),
+                "engagement_json": item.get("engagement_json"),
+                "media_json": item.get("media_json"),
+                "parent_item_id": item.get("parent_item_id"),
+                "is_deleted": item.get("is_deleted", False),
+                "is_edited": item.get("is_edited", False),
             }
 
         if not rows:
@@ -132,6 +195,17 @@ class Aggregator:
                     "published_at": stmt.excluded.published_at,
                     "fetched_at": stmt.excluded.fetched_at,
                     "content_hash": stmt.excluded.content_hash,
+                    "platform": stmt.excluded.platform,
+                    "platform_item_id": stmt.excluded.platform_item_id,
+                    "content_text": stmt.excluded.content_text,
+                    "author_id": stmt.excluded.author_id,
+                    "author_name": stmt.excluded.author_name,
+                    "author_handle": stmt.excluded.author_handle,
+                    "engagement_json": stmt.excluded.engagement_json,
+                    "media_json": stmt.excluded.media_json,
+                    "parent_item_id": stmt.excluded.parent_item_id,
+                    "is_deleted": stmt.excluded.is_deleted,
+                    "is_edited": stmt.excluded.is_edited,
                 },
             )
             await session.execute(stmt)
@@ -156,21 +230,27 @@ def create_scheduler(
             "misfire_grace_time": 300,
         },
     )
-    scheduler.add_job(
-        aggregator.refresh_all,
-        trigger="interval",
-        seconds=settings.poll_interval_seconds,
-        id="refresh_all_sources",
-        replace_existing=True,
-        jitter=15,
-    )
+    # Tier-based polling: tier 1 (5min), tier 2 (25min), tier 3 (60min)
+    for tier in VALID_TIERS:
+        interval = _poll_seconds(tier)
+        scheduler.add_job(
+            aggregator.refresh_tier,
+            args=[tier],
+            trigger="interval",
+            seconds=interval,
+            id=f"refresh_tier{tier}_sources",
+            replace_existing=True,
+            jitter=15 if tier == 1 else 30,
+        )
+        logger.info("Tier %d: %d sources, polling every %ds",
+                     tier, len(aggregator.sources_for_tier(tier)), interval)
 
     # AI pipeline jobs — process new articles after each RSS cycle
     if ai_pipeline is not None:
         scheduler.add_job(
             ai_pipeline.process_new_articles,
             trigger="interval",
-            seconds=settings.poll_interval_seconds + 60,
+            seconds=_poll_seconds(1) + 60,
             id="ai_match_articles",
             replace_existing=True,
         )

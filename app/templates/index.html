@@ -10,31 +10,50 @@
 </section>
 
 <section class="toolbar">
+  {# ── Region row ────────────────────────────────────────────── #}
+  {% if available_regions %}
+  <div class="toolbar-row region-row">
+    <span class="toolbar-label">Region</span>
+    <nav class="tabs" aria-label="Filter by region">
+      <a class="tab region-tab {% if selected_region == 'all' %}active{% endif %}"
+         href="{{ url_for('home') }}?page=1&page_size={{ page_size }}">All Regions</a>
+      {% for rkey, (rname, remoji, _) in available_regions %}
+        <a class="tab region-tab {% if selected_region == rkey %}active{% endif %}"
+           href="{{ url_for('home') }}?region={{ rkey }}&page=1&page_size={{ page_size }}"
+        >{{ remoji }} {{ rname }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+  {% endif %}
+
   {# ── Category row ─────────────────────────────────────────── #}
   <div class="toolbar-row category-row">
     <span class="stats">{{ total }} article{{ "" if total == 1 else "s" }}</span>
     <nav class="tabs" aria-label="Filter by category">
+      {% set region_qs = "region=" ~ selected_region ~ "&" if selected_region != "all" else "" %}
       <a class="tab {% if selected_category == 'all' %}active{% endif %}"
-         href="{{ url_for('home') }}?page=1&page_size={{ page_size }}">All</a>
+         href="{{ url_for('home') }}?{{ region_qs }}page=1&page_size={{ page_size }}">All</a>
       {% for cat in categories %}
         {% set meta = category_meta.get(cat, (cat|title, '')) %}
         <a class="tab category-tab cat-{{ cat }} {% if selected_category == cat %}active{% endif %}"
-           href="{{ url_for('home') }}?category={{ cat }}&page=1&page_size={{ page_size }}"
+           href="{{ url_for('home') }}?{{ region_qs }}category={{ cat }}&page=1&page_size={{ page_size }}"
         >{{ meta[1] }} {{ meta[0] }}</a>
       {% endfor %}
     </nav>
   </div>
 
-  {# ── Source row (filtered by selected category) ────────────── #}
+  {# ── Source row (filtered by category & region) ─────────────── #}
   <div class="toolbar-row source-row">
     <nav class="tabs" aria-label="Filter by source">
-      {% set cat_qs = "category=" ~ selected_category ~ "&" if selected_category != "all" else "" %}
+      {% set filter_qs = "" %}
+      {% if selected_region != "all" %}{% set filter_qs = "region=" ~ selected_region ~ "&" %}{% endif %}
+      {% if selected_category != "all" %}{% set filter_qs = filter_qs ~ "category=" ~ selected_category ~ "&" %}{% endif %}
       <a class="tab {% if selected_agency == 'all' %}active{% endif %}"
-         href="{{ url_for('home') }}?{{ cat_qs }}page=1&page_size={{ page_size }}">All Sources</a>
+         href="{{ url_for('home') }}?{{ filter_qs }}page=1&page_size={{ page_size }}">All Sources</a>
       {% for ag in agencies %}
         {% set slug = ag|lower|replace(' ', '-')|replace('.', '')|replace('/', '-') %}
         <a class="tab source-{{ slug }} {% if selected_agency == ag %}active{% endif %}"
-           href="{{ url_for('home') }}?{{ cat_qs }}agency={{ ag }}&page=1&page_size={{ page_size }}">{{ ag }}</a>
+           href="{{ url_for('home') }}?{{ filter_qs }}agency={{ ag }}&page=1&page_size={{ page_size }}">{{ ag }}</a>
       {% endfor %}
     </nav>
   </div>
@@ -46,6 +65,9 @@
     <article class="card source-{{ slug }}">
       <div class="card-head">
         {% set cat_meta = category_meta.get(article.category, (article.category|title, '')) %}
+        {% set art_region = get_region(article.country) %}
+        {% set art_region_info = get_region_display(art_region) %}
+        <span class="region-badge">{{ art_region_info[1] }} {{ art_region_info[0] }}</span>
         <span class="category-badge cat-{{ article.category }}">{{ cat_meta[1] }} {{ cat_meta[0] }}</span>
         <span class="pill">{{ article.agency }}</span>
         <time class="stamp" datetime="{{ (article.published_at or article.fetched_at).isoformat() }}">
@@ -75,6 +97,9 @@
 {% if total_pages > 1 %}
 <nav class="pager" aria-label="Pagination">
   {% set base_qs = "page_size=" ~ page_size %}
+  {% if selected_region != "all" %}
+    {% set base_qs = "region=" ~ selected_region ~ "&" ~ base_qs %}
+  {% endif %}
   {% if selected_category != "all" %}
     {% set base_qs = "category=" ~ selected_category ~ "&" ~ base_qs %}
   {% endif %}

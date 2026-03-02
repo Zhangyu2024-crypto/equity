@@ -1,0 +1,79 @@
+{% extends "admin/base.html" %}
+{% set active_page = "settings" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}System Settings{% endblock %}
+
+{% block content %}
+{# ── Scheduler ──────────────────────────────────────────── #}
+<div class="admin-panel">
+  <h3 class="panel-title">Scheduler</h3>
+  <div class="detail-grid">
+    <div class="detail-item">
+      <span class="detail-label">Status</span>
+      <span>{% if scheduler_running %}<span class="badge badge-ok">Running</span>{% else %}<span class="badge badge-off">Paused</span>{% endif %}</span>
+    </div>
+    <div class="detail-item">
+      <span class="detail-label">Sources</span>
+      <span>{{ source_total }}</span>
+    </div>
+  </div>
+  <div class="detail-actions">
+    {% if scheduler_running %}
+    <form method="post" action="{{ url_for('admin_scheduler_pause') }}" class="inline-form"
+          onsubmit="return confirm('Pause the scheduler?')">
+      <button class="btn btn-sm btn-outline-dark" type="submit">Pause Scheduler</button>
+    </form>
+    {% else %}
+    <form method="post" action="{{ url_for('admin_scheduler_resume') }}" class="inline-form">
+      <button class="btn btn-sm btn-accent" type="submit">Resume Scheduler</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin_refresh_all') }}" class="inline-form"
+          onsubmit="return confirm('Refresh all sources now? This may take a while.')">
+      <button class="btn btn-sm btn-accent admin-async-btn" type="submit"
+              data-loading="Refreshing...">Refresh All Sources</button>
+    </form>
+  </div>
+</div>
+
+{# ── Scheduled Jobs ─────────────────────────────────────── #}
+{% if jobs %}
+<div class="admin-panel">
+  <h3 class="panel-title">Scheduled Jobs ({{ jobs|length }})</h3>
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Job ID</th>
+        <th>Trigger</th>
+        <th>Next Run</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for j in jobs %}
+      <tr>
+        <td><code>{{ j.id }}</code></td>
+        <td>{{ j.trigger }}</td>
+        <td class="cell-nowrap">{{ j.next_run_time.strftime('%Y-%m-%d %H:%M:%S') if j.next_run_time else 'Paused' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{# ── Configuration ──────────────────────────────────────── #}
+<div class="admin-panel">
+  <h3 class="panel-title">Configuration</h3>
+  <table class="admin-table">
+    <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+    <tbody>
+      {% for key, val in config.items() %}
+      <tr>
+        <td><code>{{ key }}</code></td>
+        <td>{{ val }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

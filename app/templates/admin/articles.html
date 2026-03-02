@@ -1,0 +1,74 @@
+{% extends "admin/base.html" %}
+{% set active_page = "articles" %}
+{% block title %}Articles{% endblock %}
+{% block page_title %}Articles ({{ total }}){% endblock %}
+
+{% block content %}
+<div class="admin-toolbar">
+  <form class="search-form" method="get" action="{{ url_for('admin_articles') }}">
+    <input class="search-input" type="text" name="q" value="{{ q }}" placeholder="Search articles...">
+    <select class="search-select" name="region">
+      <option value="">All Regions</option>
+      {% for rkey, rname, remoji in regions %}
+      <option value="{{ rkey }}" {% if selected_region == rkey %}selected{% endif %}>{{ remoji }} {{ rname }}</option>
+      {% endfor %}
+    </select>
+    <select class="search-select" name="agency">
+      <option value="">All Sources</option>
+      {% for ag in agencies %}
+      <option value="{{ ag }}" {% if selected_agency == ag %}selected{% endif %}>{{ ag }}</option>
+      {% endfor %}
+    </select>
+    <select class="search-select" name="category">
+      <option value="">All Categories</option>
+      {% for cat in categories %}
+      <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-accent btn-sm" type="submit">Filter</button>
+    {% if q or selected_region != 'all' or selected_agency != 'all' or selected_category != 'all' %}
+    <a class="btn btn-outline-dark btn-sm" href="{{ url_for('admin_articles') }}">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="admin-panel">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Title</th>
+        <th>Source</th>
+        <th>Region</th>
+        <th>Category</th>
+        <th>Published</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in articles %}
+      {% set art_region = get_region(a.country) %}
+      {% set art_region_info = get_region_display(art_region) %}
+      <tr>
+        <td>{{ a.id }}</td>
+        <td class="cell-title"><a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.title[:90] }}{% if a.title|length > 90 %}...{% endif %}</a></td>
+        <td><span class="badge">{{ a.agency }}</span></td>
+        <td><span class="badge">{{ art_region_info[1] }} {{ art_region_info[0] }}</span></td>
+        <td><span class="badge badge-cat">{{ a.category }}</span></td>
+        <td class="cell-nowrap">{{ (a.published_at or a.fetched_at).strftime('%m-%d %H:%M') if (a.published_at or a.fetched_at) else '-' }}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin_article_delete', article_id=a.id) }}" class="inline-form"
+                onsubmit="return confirm('Delete this article?')">
+            <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="empty-cell">No articles found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% include "admin/_pagination.html" %}
+{% endblock %}

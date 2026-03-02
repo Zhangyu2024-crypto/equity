@@ -1,0 +1,54 @@
+{% extends "admin/base.html" %}
+{% set active_page = "subscriptions" %}
+{% block title %}Subscriptions{% endblock %}
+{% block page_title %}Subscriptions ({{ total }}){% endblock %}
+
+{% block content %}
+<div class="admin-toolbar">
+  <form class="search-form" method="get" action="{{ url_for('admin_subscriptions') }}">
+    <input class="search-input" type="text" name="q" value="{{ q }}" placeholder="Search by name or user...">
+    <button class="btn btn-accent btn-sm" type="submit">Search</button>
+    {% if q %}<a class="btn btn-outline-dark btn-sm" href="{{ url_for('admin_subscriptions') }}">Clear</a>{% endif %}
+  </form>
+</div>
+
+<div class="admin-panel">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>User</th>
+        <th>Keywords</th>
+        <th>Schedule</th>
+        <th>Status</th>
+        <th>Updated</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for sub, user in items %}
+      <tr>
+        <td>{{ sub.id }}</td>
+        <td>{{ sub.name }}</td>
+        <td><a href="{{ url_for('admin_user_detail', user_id=user.id) }}">{{ user.username }}</a></td>
+        <td>{{ (sub.query_keywords or '-')[:50] }}{% if sub.query_keywords and sub.query_keywords|length > 50 %}...{% endif %}</td>
+        <td><span class="badge">{{ sub.digest_schedule }}</span></td>
+        <td>{% if sub.is_active %}<span class="badge badge-ok">Active</span>{% else %}<span class="badge badge-off">Inactive</span>{% endif %}</td>
+        <td class="cell-nowrap">{{ sub.updated_at.strftime('%m-%d %H:%M') if sub.updated_at else '-' }}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin_subscription_toggle', sub_id=sub.id) }}" class="inline-form">
+            <button class="btn btn-sm {% if sub.is_active %}btn-outline-dark{% else %}btn-accent{% endif %}"
+                    type="submit">{{ 'Disable' if sub.is_active else 'Enable' }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="empty-cell">No subscriptions found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% include "admin/_pagination.html" %}
+{% endblock %}

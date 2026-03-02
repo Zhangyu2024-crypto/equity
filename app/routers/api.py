@@ -28,6 +28,7 @@ async def list_articles(
     country: Optional[str] = Query(default=None),
     agency: Optional[str] = Query(default=None),
     category: Optional[str] = Query(default=None),
+    platform: Optional[str] = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=settings.default_page_size, ge=1),
 ):
@@ -39,6 +40,8 @@ async def list_articles(
         where.append(Article.agency == agency.strip())
     if category:
         where.append(Article.category == category.strip().lower())
+    if platform:
+        where.append(Article.platform == platform.strip().lower())
 
     async with AsyncSessionLocal() as session:
         count_q = select(func.count(Article.id))
@@ -67,6 +70,7 @@ async def list_articles(
                 "language": r.language,
                 "agency": r.agency,
                 "category": r.category,
+                "platform": r.platform,
                 "title": r.title,
                 "url": r.url,
                 "summary": r.summary,

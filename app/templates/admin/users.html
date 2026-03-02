@@ -1,0 +1,59 @@
+{% extends "admin/base.html" %}
+{% set active_page = "users" %}
+{% block title %}Users{% endblock %}
+{% block page_title %}Users ({{ total }}){% endblock %}
+
+{% block content %}
+<div class="admin-toolbar">
+  <form class="search-form" method="get" action="{{ url_for('admin_users') }}">
+    <input class="search-input" type="text" name="q" value="{{ q }}" placeholder="Search users...">
+    <button class="btn btn-accent btn-sm" type="submit">Search</button>
+    {% if q %}<a class="btn btn-outline-dark btn-sm" href="{{ url_for('admin_users') }}">Clear</a>{% endif %}
+  </form>
+</div>
+
+<div class="admin-panel">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Username</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Status</th>
+        <th>Created</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.id }}</td>
+        <td><a href="{{ url_for('admin_user_detail', user_id=u.id) }}">{{ u.username }}</a></td>
+        <td>{{ u.email }}</td>
+        <td>
+          {% if u.is_admin %}<span class="badge badge-admin">Admin</span>
+          {% else %}<span class="badge">User</span>{% endif %}
+        </td>
+        <td>
+          {% if u.is_active %}<span class="badge badge-ok">Active</span>
+          {% else %}<span class="badge badge-off">Disabled</span>{% endif %}
+        </td>
+        <td class="cell-nowrap">{{ u.created_at.strftime('%Y-%m-%d') if u.created_at else '-' }}</td>
+        <td class="cell-actions">
+          <form method="post" action="{{ url_for('admin_user_toggle', user_id=u.id) }}" class="inline-form">
+            <button class="btn btn-sm {% if u.is_active %}btn-outline-dark{% else %}btn-accent{% endif %}"
+                    type="submit">{{ 'Disable' if u.is_active else 'Enable' }}</button>
+          </form>
+          <a href="{{ url_for('admin_user_detail', user_id=u.id) }}" class="btn btn-sm btn-outline-dark">Detail</a>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="empty-cell">No users found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% include "admin/_pagination.html" %}
+{% endblock %}

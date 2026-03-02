@@ -1,0 +1,84 @@
+{% extends "admin/base.html" %}
+{% set active_page = "users" %}
+{% block title %}User: {{ detail_user.username }}{% endblock %}
+{% block page_title %}User: {{ detail_user.username }}{% endblock %}
+
+{% block content %}
+<div class="admin-toolbar">
+  <a href="{{ url_for('admin_users') }}" class="btn btn-outline-dark btn-sm">&#8592; Back to Users</a>
+</div>
+
+{% if request.query_params.get('reset') %}
+<div class="alert alert-info">
+  Password has been reset. Check server logs for the temporary password.
+</div>
+{% endif %}
+
+<div class="admin-panel">
+  <h3 class="panel-title">Profile</h3>
+  <div class="detail-grid">
+    <div class="detail-item"><span class="detail-label">ID</span><span>{{ detail_user.id }}</span></div>
+    <div class="detail-item"><span class="detail-label">Username</span><span>{{ detail_user.username }}</span></div>
+    <div class="detail-item"><span class="detail-label">Email</span><span>{{ detail_user.email }}</span></div>
+    <div class="detail-item"><span class="detail-label">Role</span>
+      <span>{% if detail_user.is_admin %}<span class="badge badge-admin">Admin</span>{% else %}User{% endif %}</span>
+    </div>
+    <div class="detail-item"><span class="detail-label">Status</span>
+      <span>{% if detail_user.is_active %}<span class="badge badge-ok">Active</span>{% else %}<span class="badge badge-off">Disabled</span>{% endif %}</span>
+    </div>
+    <div class="detail-item"><span class="detail-label">Timezone</span><span>{{ detail_user.timezone }}</span></div>
+    <div class="detail-item"><span class="detail-label">Language</span><span>{{ detail_user.language }}</span></div>
+    <div class="detail-item"><span class="detail-label">Created</span><span>{{ detail_user.created_at.strftime('%Y-%m-%d %H:%M') if detail_user.created_at else '-' }}</span></div>
+  </div>
+  <div class="detail-actions">
+    <form method="post" action="{{ url_for('admin_user_toggle', user_id=detail_user.id) }}" class="inline-form">
+      <button class="btn btn-sm {% if detail_user.is_active %}btn-danger{% else %}btn-accent{% endif %}"
+              type="submit">{{ 'Disable Account' if detail_user.is_active else 'Enable Account' }}</button>
+    </form>
+    <form method="post" action="{{ url_for('admin_user_reset_password', user_id=detail_user.id) }}" class="inline-form"
+          onsubmit="return confirm('Reset password for this user?')">
+      <button class="btn btn-sm btn-outline-dark" type="submit">Reset Password</button>
+    </form>
+  </div>
+</div>
+
+{# ── Subscriptions ──────────────────────────────────────── #}
+{% if subscriptions %}
+<div class="admin-panel">
+  <h3 class="panel-title">Subscriptions ({{ subscriptions|length }})</h3>
+  <table class="admin-table">
+    <thead><tr><th>Name</th><th>Keywords</th><th>Schedule</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for s in subscriptions %}
+      <tr>
+        <td>{{ s.name }}</td>
+        <td>{{ (s.query_keywords or '-')[:60] }}</td>
+        <td><span class="badge">{{ s.digest_schedule }}</span></td>
+        <td>{% if s.is_active %}<span class="badge badge-ok">Active</span>{% else %}<span class="badge badge-off">Inactive</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{# ── Channels ───────────────────────────────────────────── #}
+{% if channels %}
+<div class="admin-panel">
+  <h3 class="panel-title">Notification Channels ({{ channels|length }})</h3>
+  <table class="admin-table">
+    <thead><tr><th>Type</th><th>Active</th><th>Verified</th><th>Created</th></tr></thead>
+    <tbody>
+      {% for c in channels %}
+      <tr>
+        <td><span class="badge">{{ c.channel_type }}</span></td>
+        <td>{% if c.is_active %}<span class="badge badge-ok">Yes</span>{% else %}<span class="badge badge-off">No</span>{% endif %}</td>
+        <td>{% if c.is_verified %}<span class="badge badge-ok">Yes</span>{% else %}<span class="badge badge-off">No</span>{% endif %}</td>
+        <td class="cell-nowrap">{{ c.created_at.strftime('%Y-%m-%d') if c.created_at else '-' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

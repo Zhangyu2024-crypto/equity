@@ -1,0 +1,68 @@
+{% extends "admin/base.html" %}
+{% set active_page = "notifications" %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notification Logs ({{ total }}){% endblock %}
+
+{% block content %}
+<div class="admin-toolbar">
+  <form class="search-form" method="get" action="{{ url_for('admin_notifications') }}">
+    <select class="search-select" name="status_filter">
+      <option value="">All Statuses</option>
+      <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+      <option value="sent" {% if status_filter == 'sent' %}selected{% endif %}>Sent</option>
+      <option value="failed" {% if status_filter == 'failed' %}selected{% endif %}>Failed</option>
+    </select>
+    <button class="btn btn-accent btn-sm" type="submit">Filter</button>
+    {% if status_filter != 'all' %}<a class="btn btn-outline-dark btn-sm" href="{{ url_for('admin_notifications') }}">Clear</a>{% endif %}
+  </form>
+</div>
+
+<div class="admin-panel">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>User</th>
+        <th>Channel</th>
+        <th>Digest</th>
+        <th>Status</th>
+        <th>Retries</th>
+        <th>Error</th>
+        <th>Created</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for log, user, channel, digest in items %}
+      <tr>
+        <td>{{ log.id }}</td>
+        <td><a href="{{ url_for('admin_user_detail', user_id=user.id) }}">{{ user.username }}</a></td>
+        <td><span class="badge">{{ channel.channel_type if channel else '-' }}</span></td>
+        <td>{{ (digest.title or 'Digest #' ~ log.digest_id)[:30] if digest else '-' }}</td>
+        <td>
+          {% if log.status == 'sent' %}<span class="badge badge-ok">Sent</span>
+          {% elif log.status == 'failed' %}<span class="badge badge-off">Failed</span>
+          {% else %}<span class="badge">{{ log.status }}</span>{% endif %}
+        </td>
+        <td>{{ log.retry_count }}</td>
+        <td class="cell-error">{{ (log.error_message or '-')[:40] }}{% if log.error_message and log.error_message|length > 40 %}...{% endif %}</td>
+        <td class="cell-nowrap">{{ log.created_at.strftime('%m-%d %H:%M') if log.created_at else '-' }}</td>
+        <td>
+          {% if log.status == 'failed' and log.digest_id and log.channel_id %}
+          <form method="post" action="{{ url_for('admin_notification_retry', log_id=log.id) }}" class="inline-form">
+            <button class="btn btn-sm btn-accent" type="submit">Retry</button>
+          </form>
+          {% else %}
+          <span class="text-muted">-</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" class="empty-cell">No notification logs found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% include "admin/_pagination.html" %}
+{% endblock %}

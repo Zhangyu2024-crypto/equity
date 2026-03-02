@@ -1,0 +1,80 @@
+{% extends "admin/base.html" %}
+{% set active_page = "dashboard" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+{# ── KPI Cards ──────────────────────────────────────────── #}
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-value">{{ stats.article_total | default(0) }}</div>
+    <div class="kpi-label">Total Articles</div>
+  </div>
+  <div class="kpi-card kpi-accent">
+    <div class="kpi-value">{{ stats.article_today | default(0) }}</div>
+    <div class="kpi-label">Today's Articles</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value">{{ stats.user_total | default(0) }}</div>
+    <div class="kpi-label">Users</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value">{{ stats.sub_total | default(0) }}</div>
+    <div class="kpi-label">Subscriptions</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value">{{ stats.digest_total | default(0) }}</div>
+    <div class="kpi-label">Digests</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value">{{ stats.source_total | default(0) }}</div>
+    <div class="kpi-label">News Sources</div>
+  </div>
+</div>
+
+{# ── Region Distribution ────────────────────────────────── #}
+{% if region_distribution %}
+<div class="admin-panel">
+  <h3 class="panel-title">Articles by Region</h3>
+  <div class="region-chart">
+    {% set max_count = region_distribution[0].count if region_distribution else 1 %}
+    {% for r in region_distribution %}
+    <div class="chart-row">
+      <span class="chart-label">{{ r.emoji }} {{ r.name }}</span>
+      <div class="chart-bar-wrap">
+        <div class="chart-bar" style="width: {{ (r.count / max_count * 100) | round(1) }}%"></div>
+      </div>
+      <span class="chart-value">{{ r.count }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{# ── Latest Articles ────────────────────────────────────── #}
+{% if latest_articles %}
+<div class="admin-panel">
+  <h3 class="panel-title">Latest Articles</h3>
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Source</th>
+        <th>Category</th>
+        <th>Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in latest_articles %}
+      <tr>
+        <td><a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.title[:80] }}{% if a.title|length > 80 %}...{% endif %}</a></td>
+        <td><span class="badge">{{ a.agency }}</span></td>
+        <td><span class="badge badge-cat">{{ a.category }}</span></td>
+        <td class="cell-nowrap">{{ (a.published_at or a.fetched_at).strftime('%m-%d %H:%M') if (a.published_at or a.fetched_at) else '-' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

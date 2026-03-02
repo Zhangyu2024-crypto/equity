@@ -73,6 +73,15 @@ class Settings:
     # ── Telegram ─────────────────────────────────────────────────
     telegram_bot_token: str = ""
 
+    # ── Social Sources ───────────────────────────────────────────
+    telegram_source_bot_token: str = ""
+    reddit_client_id: str = ""
+    reddit_client_secret: str = ""
+    youtube_api_key: str = ""
+
+    # ── Academic Sources ─────────────────────────────────────────
+    crossref_mailto: str = ""
+
 
 def load_settings() -> Settings:
     db_path = Path(_env("DB_PATH", "./app/data/aggregator.db")).expanduser().resolve()
@@ -113,6 +122,13 @@ def load_settings() -> Settings:
         smtp_use_tls=_env_bool("SMTP_USE_TLS", True),
         # Telegram
         telegram_bot_token=_env("TELEGRAM_BOT_TOKEN", ""),
+        # Social Sources
+        telegram_source_bot_token=_env("TELEGRAM_SOURCE_BOT_TOKEN", ""),
+        reddit_client_id=_env("REDDIT_CLIENT_ID", ""),
+        reddit_client_secret=_env("REDDIT_CLIENT_SECRET", ""),
+        youtube_api_key=_env("YOUTUBE_API_KEY", ""),
+        # Academic Sources
+        crossref_mailto=_env("CROSSREF_MAILTO", ""),
     )
 
 

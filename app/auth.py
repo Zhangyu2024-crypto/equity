@@ -147,6 +147,27 @@ async def get_current_user(
     return user
 
 
+async def get_current_admin(
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(_bearer_scheme),
+) -> User:
+    """Return admin user — bypasses login for now (dev mode)."""
+    user = await _resolve_user(request, session, credentials)
+    if user and getattr(user, "is_admin", False):
+        return user
+    # Dev shortcut: auto-resolve to the first admin user
+    admin = await session.scalar(
+        select(User).where(User.is_admin.is_(True), User.is_active.is_(True))
+    )
+    if admin:
+        return admin
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="No admin user available",
+    )
+
+
 async def get_current_user_optional(
     request: Request,
     session: AsyncSession = Depends(get_session),

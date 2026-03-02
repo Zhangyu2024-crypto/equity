@@ -19,12 +19,11 @@
       </div>
       <div class="hero-actions">
         {% if current_user %}
+          {% if current_user.is_admin %}
+          <a class="btn btn-outline" href="{{ url_for('admin_dashboard') }}">Admin</a>
+          {% endif %}
           <a class="btn btn-outline" href="{{ url_for('dashboard_page') }}">Dashboard</a>
           <span class="auth-user">{{ current_user.username }}</span>
-          <button class="btn btn-accent" id="logout-btn" type="button">Log Out</button>
-        {% else %}
-          <a class="btn btn-outline" href="{{ url_for('login_page') }}">Log In</a>
-          <a class="btn btn-accent" href="{{ url_for('register_page') }}">Register</a>
         {% endif %}
       </div>
     </div>

@@ -1,0 +1,168 @@
+2026-03-02 17:40:54,173 [INFO] __main__: Testing abc_australia (ABCNewsAUSource)...
+2026-03-02 17:40:54,492 [INFO] httpx: HTTP Request: GET https://www.abc.net.au/news/feed/51120/rss.xml "HTTP/1.1 200 OK"
+2026-03-02 17:40:54,511 [INFO] __main__: ✓ abc_australia: fetched 25 items
+2026-03-02 17:40:55,512 [INFO] __main__: Testing akipress (AkipressSource)...
+2026-03-02 17:40:57,317 [INFO] httpx: HTTP Request: GET https://akipress.com/rss_en.xml "HTTP/1.1 200 OK"
+2026-03-02 17:40:57,660 [INFO] __main__: ✓ akipress: fetched 0 items
+2026-03-02 17:40:58,662 [INFO] __main__: Testing al_jazeera (AlJazeeraSource)...
+2026-03-02 17:40:58,707 [INFO] httpx: HTTP Request: GET https://www.aljazeera.com/xml/rss/all.xml "HTTP/1.1 200 OK"
+2026-03-02 17:40:58,718 [INFO] __main__: ✓ al_jazeera: fetched 25 items
+2026-03-02 17:40:59,719 [INFO] __main__: Testing arab_news (ArabNewsSource)...
+2026-03-02 17:40:59,825 [INFO] httpx: HTTP Request: GET https://www.arabnews.com/rss.xml "HTTP/1.1 403 Forbidden"
+2026-03-02 17:40:59,827 [WARNING] app.sources.news._rss_base: arab_news: feed https://www.arabnews.com/rss.xml failed: Client error '403 Forbidden' for url 'https://www.arabnews.com/rss.xml'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403
+2026-03-02 17:40:59,827 [INFO] __main__: ✓ arab_news: fetched 0 items
+2026-03-02 17:41:00,828 [INFO] __main__: Testing astana_times (AstanaTimes)...
+2026-03-02 17:41:01,155 [INFO] httpx: HTTP Request: GET https://astanatimes.com/feed/ "HTTP/1.1 200 OK"
+2026-03-02 17:41:01,171 [INFO] __main__: ✓ astana_times: fetched 10 items
+2026-03-02 17:41:02,172 [INFO] __main__: Testing bluesky_jetstream (BlueskySource)...
+2026-03-02 17:41:02,172 [WARNING] app.sources.social._social_base: bluesky_jetstream: no session_factory; cursor load skipped
+2026-03-02 17:41:02,225 [INFO] httpx: HTTP Request: GET https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=breaking&limit=50&sort=latest "HTTP/1.1 403 Forbidden"
+2026-03-02 17:41:02,225 [WARNING] app.sources.social.bluesky: bluesky_jetstream: keyword 'breaking' search failed: Client error '403 Forbidden' for url 'https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=breaking&limit=50&sort=latest'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403
+2026-03-02 17:41:03,187 [INFO] httpx: HTTP Request: GET https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=news&limit=50&sort=latest "HTTP/1.1 403 Forbidden"
+2026-03-02 17:41:03,188 [WARNING] app.sources.social.bluesky: bluesky_jetstream: keyword 'news' search failed: Client error '403 Forbidden' for url 'https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=news&limit=50&sort=latest'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403
+2026-03-02 17:41:04,217 [INFO] httpx: HTTP Request: GET https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=alert&limit=50&sort=latest "HTTP/1.1 403 Forbidden"
+2026-03-02 17:41:04,217 [WARNING] app.sources.social.bluesky: bluesky_jetstream: keyword 'alert' search failed: Client error '403 Forbidden' for url 'https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=alert&limit=50&sort=latest'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403
+2026-03-02 17:41:04,217 [INFO] __main__: ✓ bluesky_jetstream: fetched 0 items
+2026-03-02 17:41:05,219 [INFO] __main__: Testing mastodon_news (MastodonSource)...
+2026-03-02 17:41:05,219 [WARNING] app.sources.social._social_base: mastodon_news: no session_factory; cursor load skipped
+2026-03-02 17:41:05,403 [INFO] httpx: HTTP Request: GET https://mastodon.social/api/v1/timelines/public?limit=40&local=false "HTTP/1.1 422 Unknown Error"
+2026-03-02 17:41:05,404 [WARNING] app.sources.social.mastodon: mastodon_news: instance mastodon.social failed: Client error '422 Unknown Error' for url 'https://mastodon.social/api/v1/timelines/public?limit=40&local=false'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/422
+2026-03-02 17:41:06,546 [INFO] httpx: HTTP Request: GET https://journa.host/api/v1/timelines/public?limit=40&local=false "HTTP/1.1 200 OK"
+2026-03-02 17:41:08,475 [INFO] httpx: HTTP Request: GET https://newsie.social/api/v1/timelines/public?limit=40&local=false "HTTP/1.1 200 OK"
+2026-03-02 17:41:08,485 [WARNING] app.sources.social._social_base: mastodon_news: no session_factory; cursor save skipped
+2026-03-02 17:41:08,485 [INFO] __main__: ✓ mastodon_news: fetched 24 items
+2026-03-02 17:41:09,487 [INFO] __main__: Testing reddit_worldnews (RedditSource)...
+2026-03-02 17:41:09,487 [WARNING] app.sources.social._social_base: reddit_worldnews: no session_factory; cursor load skipped
+2026-03-02 17:41:09,908 [INFO] httpx: HTTP Request: GET https://www.reddit.com/r/worldnews/new.json?limit=25 "HTTP/1.1 200 OK"
+2026-03-02 17:41:10,812 [INFO] httpx: HTTP Request: GET https://www.reddit.com/r/news/new.json?limit=25 "HTTP/1.1 200 OK"
+2026-03-02 17:41:12,000 [INFO] httpx: HTTP Request: GET https://www.reddit.com/r/geopolitics/new.json?limit=25 "HTTP/1.1 200 OK"
+2026-03-02 17:41:12,957 [INFO] httpx: HTTP Request: GET https://www.reddit.com/r/technology/new.json?limit=25 "HTTP/1.1 200 OK"
+2026-03-02 17:41:13,815 [INFO] httpx: HTTP Request: GET https://www.reddit.com/r/economics/new.json?limit=25 "HTTP/1.1 200 OK"
+2026-03-02 17:41:16,048 [INFO] httpx: HTTP Request: GET https://www.reddit.com/r/science/new.json?limit=25 "HTTP/1.1 200 OK"
+2026-03-02 17:41:16,054 [WARNING] app.sources.social._social_base: reddit_worldnews: no session_factory; cursor save skipped
+2026-03-02 17:41:16,054 [INFO] __main__: ✓ reddit_worldnews: fetched 150 items
+2026-03-02 17:41:17,055 [INFO] __main__: Testing telegram_channels (TelegramSource)...
+2026-03-02 17:41:17,055 [WARNING] app.sources.social._social_base: telegram_channels: no session_factory; cursor load skipped
+2026-03-02 17:41:17,280 [INFO] httpx: HTTP Request: GET https://t.me/s/bbcworld "HTTP/1.1 200 OK"
+2026-03-02 17:41:18,192 [INFO] httpx: HTTP Request: GET https://t.me/s/aljazeeraenglish "HTTP/1.1 200 OK"
+2026-03-02 17:41:19,100 [INFO] httpx: HTTP Request: GET https://t.me/s/Reuters "HTTP/1.1 302 Found"
+2026-03-02 17:41:19,144 [INFO] httpx: HTTP Request: GET https://t.me/Reuters "HTTP/1.1 200 OK"
+2026-03-02 17:41:20,233 [INFO] httpx: HTTP Request: GET https://t.me/s/cnnbrk "HTTP/1.1 200 OK"
+2026-03-02 17:41:21,112 [INFO] httpx: HTTP Request: GET https://t.me/s/dwnews "HTTP/1.1 302 Found"
+2026-03-02 17:41:21,154 [INFO] httpx: HTTP Request: GET https://t.me/dwnews "HTTP/1.1 200 OK"
+2026-03-02 17:41:22,103 [INFO] httpx: HTTP Request: GET https://t.me/s/FinancialTimes "HTTP/1.1 302 Found"
+2026-03-02 17:41:22,142 [INFO] httpx: HTTP Request: GET https://t.me/FinancialTimes "HTTP/1.1 200 OK"
+2026-03-02 17:41:22,145 [WARNING] app.sources.social._social_base: telegram_channels: no session_factory; cursor save skipped
+2026-03-02 17:41:22,145 [INFO] __main__: ✓ telegram_channels: fetched 60 items
+2026-03-02 17:41:23,147 [INFO] __main__: Testing youtube_channels (YouTubeSource)...
+2026-03-02 17:41:23,327 [INFO] httpx: HTTP Request: GET https://www.youtube.com/feeds/videos.xml?channel_id=UC16niRr50-MSBwiO3YDb3RA "HTTP/1.1 200 OK"
+2026-03-02 17:41:24,257 [INFO] httpx: HTTP Request: GET https://www.youtube.com/feeds/videos.xml?channel_id=UCNye-wNBqNL5ZzHSJj3l8Bg "HTTP/1.1 200 OK"
+2026-03-02 17:41:25,242 [INFO] httpx: HTTP Request: GET https://www.youtube.com/feeds/videos.xml?channel_id=UCupvZG-5ko_eiXAupbDfxWw "HTTP/1.1 200 OK"
+2026-03-02 17:41:26,261 [INFO] httpx: HTTP Request: GET https://www.youtube.com/feeds/videos.xml?channel_id=UChqUTb7kYRX8-EiaN3XFrSQ "HTTP/1.1 200 OK"
+2026-03-02 17:41:27,178 [INFO] httpx: HTTP Request: GET https://www.youtube.com/feeds/videos.xml?channel_id=UCoMdktPbSTixAyNGwb-UYkQ "HTTP/1.1 200 OK"
+2026-03-02 17:41:28,276 [INFO] httpx: HTTP Request: GET https://www.youtube.com/feeds/videos.xml?channel_id=UC52X5wxOL_s5yw0dQk7NtgA "HTTP/1.1 200 OK"
+2026-03-02 17:41:28,287 [INFO] __main__: ✓ youtube_channels: fetched 90 items
+2026-03-02 17:41:29,288 [INFO] __main__: Testing arxiv (ArxivSource)...
+2026-03-02 17:41:29,347 [INFO] httpx: HTTP Request: GET http://export.arxiv.org/api/query?search_query=cat%3Acs.AI&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 301 Moved Permanently"
+2026-03-02 17:41:29,580 [INFO] httpx: HTTP Request: GET https://export.arxiv.org/api/query?search_query=cat%3Acs.AI&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 200 OK"
+2026-03-02 17:41:30,317 [INFO] httpx: HTTP Request: GET http://export.arxiv.org/api/query?search_query=cat%3Acs.LG&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 301 Moved Permanently"
+2026-03-02 17:41:30,491 [INFO] httpx: HTTP Request: GET https://export.arxiv.org/api/query?search_query=cat%3Acs.LG&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 200 OK"
+2026-03-02 17:41:31,328 [INFO] httpx: HTTP Request: GET http://export.arxiv.org/api/query?search_query=cat%3Acs.CL&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 301 Moved Permanently"
+2026-03-02 17:41:31,444 [INFO] httpx: HTTP Request: GET https://export.arxiv.org/api/query?search_query=cat%3Acs.CL&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 200 OK"
+2026-03-02 17:41:32,314 [INFO] httpx: HTTP Request: GET http://export.arxiv.org/api/query?search_query=cat%3Acs.CV&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 301 Moved Permanently"
+2026-03-02 17:41:32,655 [INFO] httpx: HTTP Request: GET https://export.arxiv.org/api/query?search_query=cat%3Acs.CV&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 200 OK"
+2026-03-02 17:41:33,314 [INFO] httpx: HTTP Request: GET http://export.arxiv.org/api/query?search_query=cat%3Aphysics.soc-ph&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 301 Moved Permanently"
+2026-03-02 17:41:33,853 [INFO] httpx: HTTP Request: GET https://export.arxiv.org/api/query?search_query=cat%3Aphysics.soc-ph&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 200 OK"
+2026-03-02 17:41:34,344 [INFO] httpx: HTTP Request: GET http://export.arxiv.org/api/query?search_query=cat%3Aecon.GN&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 301 Moved Permanently"
+2026-03-02 17:41:34,593 [INFO] httpx: HTTP Request: GET https://export.arxiv.org/api/query?search_query=cat%3Aecon.GN&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 200 OK"
+2026-03-02 17:41:35,532 [INFO] httpx: HTTP Request: GET http://export.arxiv.org/api/query?search_query=cat%3Aq-bio.GN&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 301 Moved Permanently"
+2026-03-02 17:41:35,864 [INFO] httpx: HTTP Request: GET https://export.arxiv.org/api/query?search_query=cat%3Aq-bio.GN&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 200 OK"
+2026-03-02 17:41:36,325 [INFO] httpx: HTTP Request: GET http://export.arxiv.org/api/query?search_query=cat%3Astat.ML&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 301 Moved Permanently"
+2026-03-02 17:41:36,432 [INFO] httpx: HTTP Request: GET https://export.arxiv.org/api/query?search_query=cat%3Astat.ML&sortBy=submittedDate&sortOrder=descending&max_results=20 "HTTP/1.1 200 OK"
+2026-03-02 17:41:36,436 [INFO] __main__: ✓ arxiv: fetched 160 items
+2026-03-02 17:41:37,437 [INFO] __main__: Testing biorxiv (BioRxivSource)...
+2026-03-02 17:41:37,948 [INFO] httpx: HTTP Request: GET https://connect.biorxiv.org/biorxiv_xml.php?subject=all "HTTP/1.1 200 OK"
+2026-03-02 17:41:38,220 [INFO] __main__: ✓ biorxiv: fetched 30 items
+2026-03-02 17:41:39,221 [INFO] __main__: Testing crossref_journals (CrossRefSource)...
+2026-03-02 17:41:40,313 [INFO] httpx: HTTP Request: GET https://api.crossref.org/works?filter=issn%3A0028-0836&sort=published&order=desc&rows=10 "HTTP/1.1 200 OK"
+2026-03-02 17:41:42,169 [INFO] httpx: HTTP Request: GET https://api.crossref.org/works?filter=issn%3A0036-8075&sort=published&order=desc&rows=10 "HTTP/1.1 200 OK"
+2026-03-02 17:41:43,058 [INFO] httpx: HTTP Request: GET https://api.crossref.org/works?filter=issn%3A1476-4687&sort=published&order=desc&rows=10 "HTTP/1.1 200 OK"
+2026-03-02 17:41:44,417 [INFO] httpx: HTTP Request: GET https://api.crossref.org/works?filter=issn%3A1745-2473&sort=published&order=desc&rows=10 "HTTP/1.1 200 OK"
+2026-03-02 17:41:45,847 [INFO] httpx: HTTP Request: GET https://api.crossref.org/works?filter=issn%3A1748-3387&sort=published&order=desc&rows=10 "HTTP/1.1 200 OK"
+2026-03-02 17:41:47,126 [INFO] httpx: HTTP Request: GET https://api.crossref.org/works?filter=issn%3A1471-0072&sort=published&order=desc&rows=10 "HTTP/1.1 200 OK"
+2026-03-02 17:41:47,135 [INFO] __main__: ✓ crossref_journals: fetched 60 items
+2026-03-02 17:41:48,136 [INFO] __main__: Testing elife (ElifeSource)...
+2026-03-02 17:41:48,485 [INFO] httpx: HTTP Request: GET https://elifesciences.org/rss/recent.xml "HTTP/1.1 200 OK"
+2026-03-02 17:41:48,559 [INFO] __main__: ✓ elife: fetched 100 items
+2026-03-02 17:41:49,561 [INFO] __main__: Testing peerj (PeerJSource)...
+2026-03-02 17:41:51,073 [INFO] httpx: HTTP Request: GET https://peerj.com/articles/index.xml "HTTP/1.1 406 Not Acceptable"
+2026-03-02 17:41:51,077 [WARNING] app.sources.news._rss_base: peerj: feed https://peerj.com/articles/index.xml failed: Client error '406 Not Acceptable' for url 'https://peerj.com/articles/index.xml'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/406
+2026-03-02 17:41:51,077 [INFO] __main__: ✓ peerj: fetched 0 items
+2026-03-02 17:41:52,078 [INFO] __main__: Testing plos (PlosSource)...
+2026-03-02 17:41:52,226 [INFO] httpx: HTTP Request: GET https://journals.plos.org/plosone/feed/atom "HTTP/1.1 200 OK"
+2026-03-02 17:41:53,206 [INFO] httpx: HTTP Request: GET https://journals.plos.org/plosbiology/feed/atom "HTTP/1.1 200 OK"
+2026-03-02 17:41:54,201 [INFO] httpx: HTTP Request: GET https://journals.plos.org/plosmedicine/feed/atom "HTTP/1.1 200 OK"
+2026-03-02 17:41:54,245 [INFO] __main__: ✓ plos: fetched 90 items
+
+================================================================================
+DISCOVERED SOURCES
+================================================================================
+Total: 93
+  - News: 82
+  - Social: 5
+  - Academic: 6
+================================================================================
+
+Testing 16 sources...
+
+
+================================================================================
+TEST SUMMARY
+================================================================================
+Tested: 16
+✓ Successful: 16
+✗ Failed: 0
+Success rate: 100.0%
+
+────────────────────────────────────────────────────────────────────────────────
+SUCCESSFUL SOURCES:
+────────────────────────────────────────────────────────────────────────────────
+✓ abc_australia                  ( 25 items) - Live: Trump says 'big wave' of US-Israel attacks on Iran 'coming soon'
+✓ akipress                       (  0 items)
+✓ al_jazeera                     ( 25 items) - Qatar says it downed two Iranian fighter jets as conflict widens
+✓ arab_news                      (  0 items)
+✓ astana_times                   ( 10 items) - Kazakhstan Expresses Condolences to Iran, Urges De-Escalation in Middle East
+✓ bluesky_jetstream              (  0 items)
+✓ mastodon_news                  ( 24 items) - Bloomberg Surveillance TV: March 2nd, 2026 https://www. bloomberg.com/news/audio
+✓ reddit_worldnews               (150 items) - Scotland becomes first UK country to allow water cremations
+✓ telegram_channels              ( 60 items) - Iraq's shopping centre fire leaves 61 dead, many missing A fire that tore throug
+✓ youtube_channels               ( 90 items) - Resident Evil voice actors talk game's anniversary ahead of Resident Evil Requie
+✓ arxiv                          (160 items) - DARE-bench: Evaluating Modeling and Instruction Fidelity of LLMs in Data Science
+✓ biorxiv                        ( 30 items) - Mechanistic insights into B-cell activation and autoreactivity regulation in act
+✓ crossref_journals              ( 60 items) - AI agents are ‘aeroplanes for the mind’: five ways to ensure that scientists are
+✓ elife                          (100 items) - A sense of direction
+✓ peerj                          (  0 items)
+✓ plos                           ( 90 items) - Disposable non-enzymatic impedimetric biosensor using Mn-doped ZnS-chitosan nano
+
+================================================================================
+
+BREAKDOWN BY CATEGORY:
+────────────────────────────────────────────────────────────────────────────────
+
+News (sample):
+  Success: 5/5
+  Total items: 60
+
+Social Media:
+  Success: 5/5
+  Total items: 324
+
+Academic:
+  Success: 6/6
+  Total items: 440

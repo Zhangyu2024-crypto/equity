@@ -1,0 +1,52 @@
+{% extends "admin/base.html" %}
+{% set active_page = "digests" %}
+{% block title %}Digests{% endblock %}
+{% block page_title %}Digests ({{ total }}){% endblock %}
+
+{% block content %}
+<div class="admin-toolbar">
+  <form class="search-form" method="get" action="{{ url_for('admin_digests') }}">
+    <input class="search-input" type="text" name="q" value="{{ q }}" placeholder="Search digests...">
+    <button class="btn btn-accent btn-sm" type="submit">Search</button>
+    {% if q %}<a class="btn btn-outline-dark btn-sm" href="{{ url_for('admin_digests') }}">Clear</a>{% endif %}
+  </form>
+</div>
+
+<div class="admin-panel">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Title</th>
+        <th>User</th>
+        <th>Subscription</th>
+        <th>Articles</th>
+        <th>Generated</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for digest, user, sub in items %}
+      <tr>
+        <td>{{ digest.id }}</td>
+        <td>{{ (digest.title or 'Untitled')[:60] }}{% if digest.title and digest.title|length > 60 %}...{% endif %}</td>
+        <td><a href="{{ url_for('admin_user_detail', user_id=user.id) }}">{{ user.username }}</a></td>
+        <td>{{ sub.name if sub else '-' }}</td>
+        <td>{{ digest.article_count }}</td>
+        <td class="cell-nowrap">{{ digest.generated_at.strftime('%m-%d %H:%M') if digest.generated_at else '-' }}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin_digest_delete', digest_id=digest.id) }}" class="inline-form"
+                onsubmit="return confirm('Delete this digest?')">
+            <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="empty-cell">No digests found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% include "admin/_pagination.html" %}
+{% endblock %}

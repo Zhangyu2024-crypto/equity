@@ -12,6 +12,12 @@ from app.auth import get_current_user, get_current_user_optional
 from app.config import settings
 from app.database import get_session
 from app.models import Article, Digest, DigestArticle, Subscription, SubscriptionArticle, User
+from app.regions import (
+    get_countries_for_region,
+    get_region,
+    get_region_display,
+    get_region_sort_order,
+)
 
 router = APIRouter()
 
@@ -39,6 +45,7 @@ async def home(
     request: Request,
     category: Optional[str] = Query(default=None),
     agency: Optional[str] = Query(default=None),
+    region: Optional[str] = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=settings.default_page_size, ge=1),
     session: AsyncSession = Depends(get_session),
@@ -47,12 +54,20 @@ async def home(
     page_size = min(page_size, settings.max_page_size)
     selected_category = _normalize_param(category) or "all"
     selected_agency = _normalize_param(agency) or "all"
+    selected_region = _normalize_param(region) or "all"
+
+    # Resolve country codes belonging to the selected region
+    region_countries: list[str] = []
+    if selected_region != "all":
+        region_countries = get_countries_for_region(selected_region)
 
     where_clauses = []
     if selected_category != "all":
         where_clauses.append(Article.category == selected_category)
     if selected_agency != "all":
         where_clauses.append(Article.agency == selected_agency)
+    if region_countries:
+        where_clauses.append(Article.country.in_(region_countries))
 
     # Total count
     count_q = select(func.count(Article.id))
@@ -81,11 +96,27 @@ async def home(
         )
     ).all()
 
-    # Distinct sources (agencies), optionally narrowed by category
+    # Distinct sources (agencies), optionally narrowed by category and region
     agency_q = select(Article.agency).distinct().order_by(Article.agency)
     if selected_category != "all":
         agency_q = agency_q.where(Article.category == selected_category)
+    if region_countries:
+        agency_q = agency_q.where(Article.country.in_(region_countries))
     agencies = (await session.scalars(agency_q)).all()
+
+    # Build region list from actual data in the database
+    db_countries = (
+        await session.scalars(select(Article.country).distinct())
+    ).all()
+    region_set: dict[str, tuple[str, str, int]] = {}
+    for cc in db_countries:
+        rkey = get_region(cc)
+        if rkey not in region_set:
+            display_name, emoji = get_region_display(rkey)
+            sort_order = get_region_sort_order(rkey)
+            region_set[rkey] = (display_name, emoji, sort_order)
+    # Sort by sort_order
+    available_regions = sorted(region_set.items(), key=lambda x: x[1][2])
 
     total_pages = max(1, math.ceil(total / page_size)) if total else 1
     templates = request.app.state.templates
@@ -99,6 +130,10 @@ async def home(
             "agencies": agencies,
             "selected_category": selected_category,
             "selected_agency": selected_agency,
+            "selected_region": selected_region,
+            "available_regions": available_regions,
+            "get_region": get_region,
+            "get_region_display": get_region_display,
             "page": page,
             "page_size": page_size,
             "total": total,

@@ -8,6 +8,7 @@ import feedparser
 import httpx
 
 from app.sources.base import BaseSource
+from app.sources.news._tiering import resolve_tier
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +23,11 @@ class RssSource(BaseSource):
 
     display_name: str = "RSS"
     feeds: list[tuple[str, str]] = []
+    tier: int = 3  # default; overridden by _tiering mapping
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.tier = resolve_tier(self.name)
 
     async def fetch(self) -> list[dict[str, Any]]:
         if not self.feeds:

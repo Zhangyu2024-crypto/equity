@@ -16,6 +16,7 @@ from app.ai.pipeline import AIPipeline
 from app.config import settings
 from app.database import AsyncSessionLocal, engine, init_db
 from app.notifications.dispatcher import NotificationDispatcher
+from app.routers.admin import router as admin_router
 from app.routers.api import router as api_router
 from app.routers.auth import router as auth_router
 from app.routers.channels import router as channels_router
@@ -38,6 +39,7 @@ async def lifespan(application: FastAPI):
     await init_db()
     application.state.templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
     application.state.aggregator = Aggregator(session_factory=AsyncSessionLocal)
+    await application.state.aggregator.reload_sources()
     application.state.ai_pipeline = AIPipeline(session_factory=AsyncSessionLocal)
     application.state.notification_dispatcher = NotificationDispatcher(
         session_factory=AsyncSessionLocal,
@@ -86,6 +88,7 @@ app.add_middleware(
 
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 app.include_router(pages_router)
+app.include_router(admin_router)
 app.include_router(api_router)
 app.include_router(auth_router)
 app.include_router(subscriptions_router)
