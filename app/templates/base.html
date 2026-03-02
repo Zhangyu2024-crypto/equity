@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Global News Dashboard{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+</head>
+<body>
+  <header class="hero">
+    <div class="container hero-inner">
+      <div class="hero-text">
+        <p class="eyebrow">News Intelligence</p>
+        <h1><a href="{{ url_for('home') }}" style="color:inherit">Global News Dashboard</a></h1>
+        <p class="hero-sub">Real-time headlines from the world's leading news sources &mdash; unified in one feed.</p>
+      </div>
+      <div class="hero-actions">
+        {% if current_user %}
+          <a class="btn btn-outline" href="{{ url_for('dashboard_page') }}">Dashboard</a>
+          <span class="auth-user">{{ current_user.username }}</span>
+          <button class="btn btn-accent" id="logout-btn" type="button">Log Out</button>
+        {% else %}
+          <a class="btn btn-outline" href="{{ url_for('login_page') }}">Log In</a>
+          <a class="btn btn-accent" href="{{ url_for('register_page') }}">Register</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="container main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Headlines aggregated from public RSS feeds of leading news organisations.</span>
+    </div>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+
+  <script>
+    document.getElementById('refresh-btn')?.addEventListener('click', async function() {
+      const btn = this;
+      btn.disabled = true;
+      btn.textContent = 'Refreshing...';
+      try {
+        const res = await fetch('/api/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        if (res.ok) {
+          window.location.reload();
+        } else {
+          btn.textContent = 'Error';
+          setTimeout(() => { btn.textContent = 'Refresh Now'; btn.disabled = false; }, 2000);
+        }
+      } catch {
+        btn.textContent = 'Error';
+        setTimeout(() => { btn.textContent = 'Refresh Now'; btn.disabled = false; }, 2000);
+      }
+    });
+
+    document.getElementById('logout-btn')?.addEventListener('click', async function() {
+      const btn = this;
+      btn.disabled = true;
+      btn.textContent = 'Logging out...';
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/';
+      } catch {
+        btn.textContent = 'Error';
+        setTimeout(() => { btn.textContent = 'Log Out'; btn.disabled = false; }, 2000);
+      }
+    });
+  </script>
+</body>
+</html>

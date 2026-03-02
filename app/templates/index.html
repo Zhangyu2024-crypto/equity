@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Feed &middot; Global News Dashboard{% endblock %}
+
+{% block content %}
+<section class="toolbar" style="margin-bottom:0.5rem">
+  <div class="toolbar-row" style="justify-content:flex-end">
+    <button class="btn btn-accent" id="refresh-btn" type="button">Refresh Now</button>
+  </div>
+</section>
+
+<section class="toolbar">
+  {# ── Category row ─────────────────────────────────────────── #}
+  <div class="toolbar-row category-row">
+    <span class="stats">{{ total }} article{{ "" if total == 1 else "s" }}</span>
+    <nav class="tabs" aria-label="Filter by category">
+      <a class="tab {% if selected_category == 'all' %}active{% endif %}"
+         href="{{ url_for('home') }}?page=1&page_size={{ page_size }}">All</a>
+      {% for cat in categories %}
+        {% set meta = category_meta.get(cat, (cat|title, '')) %}
+        <a class="tab category-tab cat-{{ cat }} {% if selected_category == cat %}active{% endif %}"
+           href="{{ url_for('home') }}?category={{ cat }}&page=1&page_size={{ page_size }}"
+        >{{ meta[1] }} {{ meta[0] }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+
+  {# ── Source row (filtered by selected category) ────────────── #}
+  <div class="toolbar-row source-row">
+    <nav class="tabs" aria-label="Filter by source">
+      {% set cat_qs = "category=" ~ selected_category ~ "&" if selected_category != "all" else "" %}
+      <a class="tab {% if selected_agency == 'all' %}active{% endif %}"
+         href="{{ url_for('home') }}?{{ cat_qs }}page=1&page_size={{ page_size }}">All Sources</a>
+      {% for ag in agencies %}
+        {% set slug = ag|lower|replace(' ', '-')|replace('.', '')|replace('/', '-') %}
+        <a class="tab source-{{ slug }} {% if selected_agency == ag %}active{% endif %}"
+           href="{{ url_for('home') }}?{{ cat_qs }}agency={{ ag }}&page=1&page_size={{ page_size }}">{{ ag }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+</section>
+
+<section class="grid">
+  {% for article in articles %}
+    {% set slug = article.agency|lower|replace(' ', '-')|replace('.', '')|replace('/', '-') %}
+    <article class="card source-{{ slug }}">
+      <div class="card-head">
+        {% set cat_meta = category_meta.get(article.category, (article.category|title, '')) %}
+        <span class="category-badge cat-{{ article.category }}">{{ cat_meta[1] }} {{ cat_meta[0] }}</span>
+        <span class="pill">{{ article.agency }}</span>
+        <time class="stamp" datetime="{{ (article.published_at or article.fetched_at).isoformat() }}">
+          {% if article.published_at %}
+            {{ article.published_at.strftime('%b %d, %Y') }} &middot; {{ article.published_at.strftime('%H:%M') }} UTC
+          {% else %}
+            {{ article.fetched_at.strftime('%b %d, %Y') }} &middot; {{ article.fetched_at.strftime('%H:%M') }} UTC
+          {% endif %}
+        </time>
+      </div>
+      <h2 class="card-title">
+        <a href="{{ article.url }}" target="_blank" rel="noopener noreferrer">{{ article.title }}</a>
+      </h2>
+      {% if article.summary %}
+        <p class="card-summary">{{ article.summary[:300] }}{% if article.summary|length > 300 %}&hellip;{% endif %}</p>
+      {% endif %}
+    </article>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">&#x1F4E1;</div>
+      <h2>No articles yet</h2>
+      <p>Click <strong>Refresh Now</strong> to fetch the latest headlines, or wait for the automatic poll.</p>
+    </div>
+  {% endfor %}
+</section>
+
+{% if total_pages > 1 %}
+<nav class="pager" aria-label="Pagination">
+  {% set base_qs = "page_size=" ~ page_size %}
+  {% if selected_category != "all" %}
+    {% set base_qs = "category=" ~ selected_category ~ "&" ~ base_qs %}
+  {% endif %}
+  {% if selected_agency != "all" %}
+    {% set base_qs = "agency=" ~ selected_agency ~ "&" ~ base_qs %}
+  {% endif %}
+
+  {% if page > 1 %}
+    <a class="pager-btn" href="{{ url_for('home') }}?{{ base_qs }}&page={{ page - 1 }}">&larr; Previous</a>
+  {% else %}
+    <span class="pager-btn disabled">&larr; Previous</span>
+  {% endif %}
+
+  <span class="pager-info">Page {{ page }} / {{ total_pages }}</span>
+
+  {% if page < total_pages %}
+    <a class="pager-btn" href="{{ url_for('home') }}?{{ base_qs }}&page={{ page + 1 }}">Next &rarr;</a>
+  {% else %}
+    <span class="pager-btn disabled">Next &rarr;</span>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

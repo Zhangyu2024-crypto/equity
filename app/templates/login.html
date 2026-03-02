@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Log In &middot; Global News Dashboard{% endblock %}
+
+{% block content %}
+<section class="auth-main">
+  <article class="auth-card">
+    <h2>Log In</h2>
+    <p class="auth-subtitle">Sign in to manage subscriptions, digests, and notifications.</p>
+    <form id="login-form" class="auth-form">
+      <label class="form-group">
+        <span>Email</span>
+        <input class="input-field" type="email" name="email" autocomplete="email" required>
+      </label>
+      <label class="form-group">
+        <span>Password</span>
+        <input class="input-field" type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button class="btn btn-accent btn-full" type="submit">Log In</button>
+    </form>
+    <p id="auth-error" class="form-error" hidden></p>
+    <p class="form-help">No account? <a href="{{ url_for('register_page') }}">Register here</a>.</p>
+  </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  const form = document.getElementById('login-form');
+  const errorEl = document.getElementById('auth-error');
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorEl.hidden = true;
+    const fd = new FormData(form);
+    const payload = {
+      email: String(fd.get('email') || '').trim(),
+      password: String(fd.get('password') || ''),
+    };
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(typeof body.detail === 'string' ? body.detail : 'Login failed');
+      }
+      window.location.href = '/';
+    } catch (err) {
+      errorEl.textContent = err instanceof Error ? err.message : 'Login failed';
+      errorEl.hidden = false;
+    }
+  });
+})();
+</script>
+{% endblock %}

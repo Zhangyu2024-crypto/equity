@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard &middot; Global News Dashboard{% endblock %}
+
+{% block content %}
+<section class="dashboard-header">
+  <h2>My Subscriptions</h2>
+  <p class="auth-subtitle">Manage your topic subscriptions and monitor matching articles.</p>
+  <button class="btn btn-accent" id="new-sub-btn" type="button">+ New Subscription</button>
+</section>
+
+{# ── Quick-create form (hidden by default) ──────────────────── #}
+<section class="create-form-card" id="create-form-section" hidden>
+  <h3>Create Subscription</h3>
+  <form id="create-sub-form" class="auth-form">
+    <label class="form-group">
+      <span>Name</span>
+      <input class="input-field" type="text" name="name" maxlength="128" required placeholder="e.g. AI Industry News">
+    </label>
+    <label class="form-group">
+      <span>Keywords (comma-separated)</span>
+      <input class="input-field" type="text" name="query_keywords" placeholder="e.g. artificial intelligence, machine learning, LLM">
+    </label>
+    <label class="form-group">
+      <span>AI Prompt (natural language instruction)</span>
+      <textarea class="input-field" name="query_prompt" rows="3" placeholder="e.g. Find articles about breakthroughs in AI and their impact on business"></textarea>
+    </label>
+    <div class="form-row">
+      <label class="form-group">
+        <span>Schedule</span>
+        <select class="input-field" name="digest_schedule">
+          <option value="realtime">Realtime</option>
+          <option value="hourly">Hourly</option>
+          <option value="daily" selected>Daily</option>
+          <option value="weekly">Weekly</option>
+        </select>
+      </label>
+      <label class="form-group">
+        <span>Max Articles</span>
+        <input class="input-field" type="number" name="max_articles" value="20" min="1" max="200">
+      </label>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-accent" type="submit">Create</button>
+      <button class="btn btn-outline-dark" type="button" id="cancel-create-btn">Cancel</button>
+    </div>
+  </form>
+  <p id="create-error" class="form-error" hidden></p>
+</section>
+
+{# ── Subscription list ──────────────────────────────────────── #}
+<section class="sub-grid">
+  {% for sub in subscriptions %}
+  <a class="sub-card {% if not sub.is_active %}sub-inactive{% endif %}" href="{{ url_for('subscription_detail_page', subscription_id=sub.id) }}">
+    <div class="sub-card-head">
+      <h3 class="sub-card-title">{{ sub.name }}</h3>
+      {% if sub.is_active %}
+        <span class="sub-status sub-active-badge">Active</span>
+      {% else %}
+        <span class="sub-status sub-inactive-badge">Inactive</span>
+      {% endif %}
+    </div>
+    {% if sub.query_keywords %}
+      <p class="sub-keywords">{{ sub.query_keywords }}</p>
+    {% endif %}
+    <div class="sub-meta">
+      <span class="pill-sm">{{ sub.digest_schedule }}</span>
+      <span class="pill-sm">max {{ sub.max_articles }}</span>
+    </div>
+  </a>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">&#x1F4CB;</div>
+    <h2>No subscriptions yet</h2>
+    <p>Create your first subscription to start monitoring topics.</p>
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  const newBtn = document.getElementById('new-sub-btn');
+  const section = document.getElementById('create-form-section');
+  const cancelBtn = document.getElementById('cancel-create-btn');
+  const form = document.getElementById('create-sub-form');
+  const errorEl = document.getElementById('create-error');
+
+  newBtn?.addEventListener('click', () => { section.hidden = false; newBtn.hidden = true; });
+  cancelBtn?.addEventListener('click', () => { section.hidden = true; newBtn.hidden = false; });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorEl.hidden = true;
+    const fd = new FormData(form);
+    const payload = {
+      name: String(fd.get('name') || '').trim(),
+      query_keywords: String(fd.get('query_keywords') || '').trim() || null,
+      query_prompt: String(fd.get('query_prompt') || '').trim() || null,
+      digest_schedule: String(fd.get('digest_schedule') || 'daily'),
+      max_articles: parseInt(String(fd.get('max_articles') || '20'), 10),
+    };
+    try {
+      const res = await fetch('/api/subscriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(typeof body.detail === 'string' ? body.detail : 'Failed to create subscription');
+      }
+      window.location.reload();
+    } catch (err) {
+      errorEl.textContent = err instanceof Error ? err.message : 'Failed';
+      errorEl.hidden = false;
+    }
+  });
+})();
+</script>
+{% endblock %}

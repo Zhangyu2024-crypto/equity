@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}{{ digest.title or 'Digest' }} &middot; Global News Dashboard{% endblock %}
+
+{% block content %}
+<section class="dashboard-header">
+  <div class="sub-detail-nav">
+    <a href="{{ url_for('dashboard_page') }}" class="back-link">&larr; Back to Dashboard</a>
+    {% if digest.subscription_id %}
+      <a href="{{ url_for('subscription_detail_page', subscription_id=digest.subscription_id) }}" class="back-link" style="margin-left:1rem">&larr; Subscription</a>
+    {% endif %}
+  </div>
+  <h2>{{ digest.title or 'Digest' }}</h2>
+  <div class="sub-meta">
+    <span class="pill-sm">{{ digest.article_count }} articles</span>
+    {% if digest.generated_at %}
+      <span class="pill-sm">Generated {{ digest.generated_at.strftime('%b %d, %Y %H:%M') }} UTC</span>
+    {% endif %}
+    {% if digest.period_start and digest.period_end %}
+      <span class="pill-sm">{{ digest.period_start.strftime('%b %d %H:%M') }} &ndash; {{ digest.period_end.strftime('%b %d %H:%M') }} UTC</span>
+    {% endif %}
+  </div>
+</section>
+
+{# ── Digest content (AI-generated Markdown rendered as HTML) ── #}
+<section class="digest-content-section">
+  <div class="digest-body" id="digest-body">
+    {{ digest.content | default('No content available.', true) }}
+  </div>
+</section>
+
+{# ── Source articles ──────────────────────────────────────────── #}
+{% if digest_articles %}
+<section>
+  <h3 class="section-heading">Source Articles</h3>
+  <div class="grid">
+    {% for item in digest_articles %}
+      {% set article = item.article %}
+      {% set slug = article.agency|lower|replace(' ', '-')|replace('.', '')|replace('/', '-') %}
+      <article class="card source-{{ slug }}">
+        <div class="card-head">
+          <span class="pill">{{ article.agency }}</span>
+          <span class="pill-sm">{{ article.category }}</span>
+          <time class="stamp">
+            {{ article.published_at.strftime('%b %d, %Y %H:%M') if article.published_at else '' }} UTC
+          </time>
+        </div>
+        <h2 class="card-title">
+          <a href="{{ article.url }}" target="_blank" rel="noopener noreferrer">{{ article.title }}</a>
+        </h2>
+        {% if article.ai_summary %}
+          <p class="card-summary">{{ article.ai_summary }}</p>
+        {% elif article.summary %}
+          <p class="card-summary">{{ article.summary[:300] }}{% if article.summary|length > 300 %}&hellip;{% endif %}</p>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Register &middot; Global News Dashboard{% endblock %}
+
+{% block content %}
+<section class="auth-main">
+  <article class="auth-card">
+    <h2>Create Account</h2>
+    <p class="auth-subtitle">Create your account to subscribe to topics and receive digests.</p>
+    <form id="register-form" class="auth-form">
+      <label class="form-group">
+        <span>Username</span>
+        <input class="input-field" type="text" name="username" autocomplete="username" minlength="3" maxlength="64" pattern="[a-zA-Z0-9_-]+" required>
+      </label>
+      <label class="form-group">
+        <span>Email</span>
+        <input class="input-field" type="email" name="email" autocomplete="email" required>
+      </label>
+      <label class="form-group">
+        <span>Password</span>
+        <input class="input-field" type="password" name="password" autocomplete="new-password" minlength="8" required>
+      </label>
+      <label class="form-group">
+        <span>Confirm Password</span>
+        <input class="input-field" type="password" name="confirm_password" autocomplete="new-password" minlength="8" required>
+      </label>
+      <button class="btn btn-accent btn-full" type="submit">Register</button>
+    </form>
+    <p id="auth-error" class="form-error" hidden></p>
+    <p class="form-help">Already have an account? <a href="{{ url_for('login_page') }}">Log in</a>.</p>
+  </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  const form = document.getElementById('register-form');
+  const errorEl = document.getElementById('auth-error');
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorEl.hidden = true;
+    const fd = new FormData(form);
+    const pw = String(fd.get('password') || '');
+    const cpw = String(fd.get('confirm_password') || '');
+    if (pw !== cpw) {
+      errorEl.textContent = 'Passwords do not match';
+      errorEl.hidden = false;
+      return;
+    }
+    const payload = {
+      username: String(fd.get('username') || '').trim(),
+      email: String(fd.get('email') || '').trim(),
+      password: pw,
+    };
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(typeof body.detail === 'string' ? body.detail : 'Registration failed');
+      }
+      window.location.href = '/';
+    } catch (err) {
+      errorEl.textContent = err instanceof Error ? err.message : 'Registration failed';
+      errorEl.hidden = false;
+    }
+  });
+})();
+</script>
+{% endblock %}
