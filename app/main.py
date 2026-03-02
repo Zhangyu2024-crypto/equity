@@ -17,6 +17,7 @@ from app.config import settings
 from app.database import AsyncSessionLocal, engine, init_db
 from app.notifications.dispatcher import NotificationDispatcher
 from app.routers.admin import router as admin_router
+from app.routers.admin_sources import router as admin_sources_router
 from app.routers.api import router as api_router
 from app.routers.auth import router as auth_router
 from app.routers.channels import router as channels_router
@@ -89,6 +90,7 @@ app.add_middleware(
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 app.include_router(pages_router)
 app.include_router(admin_router)
+app.include_router(admin_sources_router)
 app.include_router(api_router)
 app.include_router(auth_router)
 app.include_router(subscriptions_router)

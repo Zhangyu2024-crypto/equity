@@ -31,6 +31,10 @@
          href="{{ url_for('admin_sources') }}">
         <span class="nav-icon">&#9778;</span> Sources
       </a>
+      <a class="nav-item {% if active_page == 'source_registry' %}active{% endif %}"
+         href="{{ url_for('admin_source_registry') }}">
+        <span class="nav-icon">&#128193;</span> Source Registry
+      </a>
       <a class="nav-item {% if active_page == 'articles' %}active{% endif %}"
          href="{{ url_for('admin_articles') }}">
         <span class="nav-icon">&#9776;</span> Articles

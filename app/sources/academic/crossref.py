@@ -21,6 +21,7 @@ class CrossRefSource(BaseSource):
     category = "science"
 
     # ISSN codes for major journals (issn, display_name, category)
+    # Limited to top 15 journals to avoid timeout
     journals: list[tuple[str, str, str]] = [
         # Top multidisciplinary journals
         ("0028-0836", "Nature", "science"),
@@ -29,40 +30,26 @@ class CrossRefSource(BaseSource):
         ("2041-1723", "Nature Communications", "science"),
         ("2375-2548", "Science Advances", "science"),
 
-        # Nature family - specialized
+        # Nature family - most cited
         ("1476-4687", "Nature Biotechnology", "science"),
-        ("1745-2473", "Nature Physics", "science"),
-        ("1748-3387", "Nature Nanotechnology", "science"),
-        ("1471-0072", "Nature Reviews Molecular Cell Biology", "science"),
         ("1078-8956", "Nature Medicine", "science"),
         ("1546-1726", "Nature Neuroscience", "science"),
-        ("1529-2908", "Nature Immunology", "science"),
         ("1061-4036", "Nature Genetics", "science"),
-        ("1552-4450", "Nature Chemical Biology", "science"),
-        ("1755-4330", "Nature Chemistry", "science"),
-        ("1476-4660", "Nature Materials", "science"),
 
         # Cell family
         ("1097-2765", "Molecular Cell", "science"),
-        ("1074-7613", "Immunity", "science"),
         ("0896-6273", "Neuron", "science"),
-        ("1934-5909", "Cell Stem Cell", "science"),
-        ("2211-1247", "Cell Reports", "science"),
-
-        # Other top journals
-        ("0027-8424", "PNAS", "science"),
-        ("1091-6490", "PNAS", "science"),
-        ("1474-1776", "Nature Reviews Genetics", "science"),
-        ("1474-1784", "Nature Reviews Cancer", "science"),
 
         # Medical journals
         ("0028-4793", "New England Journal of Medicine", "science"),
         ("0140-6736", "The Lancet", "science"),
-        ("0098-7484", "JAMA", "science"),
-        ("1756-1833", "BMJ", "science"),
+
+        # Other top journals
+        ("0027-8424", "PNAS", "science"),
+        ("1091-6490", "PNAS", "science"),
     ]
 
-    rows_per_journal = 5  # Reduced to 5 to handle more journals
+    rows_per_journal = 5
 
     def __init__(self) -> None:
         super().__init__()

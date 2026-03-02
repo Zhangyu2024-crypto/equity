@@ -1,0 +1,53 @@
+{
+  "admin": {
+    "sources": {
+      "title": "Source Management",
+      "free_sources": "Free Sources",
+      "premium_sources": "Premium Sources",
+      "total": "Total",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "platform": "Platform",
+      "tier": "Tier",
+      "category": "Category",
+      "status": "Status",
+      "actions": "Actions",
+      "enable": "Enable",
+      "disable": "Disable",
+      "configure": "Configure",
+      "sync": "Sync Sources",
+      "filter": {
+        "all": "All",
+        "free": "Free Only",
+        "premium": "Premium Only",
+        "enabled": "Enabled Only",
+        "disabled": "Disabled Only"
+      },
+      "tier_labels": {
+        "1": "Tier 1 (5 min)",
+        "2": "Tier 2 (25 min)",
+        "3": "Tier 3 (60 min)"
+      },
+      "cost_levels": {
+        "free": "Free",
+        "low": "Low ($0-50/mo)",
+        "medium": "Medium ($50-500/mo)",
+        "high": "High ($500+/mo)"
+      },
+      "stats": {
+        "total_sources": "Total Sources",
+        "free_sources": "Free Sources",
+        "premium_sources": "Premium Sources",
+        "enabled_sources": "Enabled Sources",
+        "by_platform": "By Platform",
+        "by_tier": "By Tier"
+      },
+      "messages": {
+        "sync_success": "Sources synced successfully",
+        "enable_success": "Source enabled",
+        "disable_success": "Source disabled",
+        "update_success": "Source updated"
+      }
+    }
+  }
+}

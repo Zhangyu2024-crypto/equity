@@ -1045,3 +1045,71 @@ async def admin_scheduler_resume(
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Scheduler unavailable")
     scheduler.resume()
     return _redirect("/admin/settings")
+
+
+# ---------------------------------------------------------------------------
+# Source Registry (Free vs Premium Sources Management)
+# ---------------------------------------------------------------------------
+
+@router.get("/source-registry", name="admin_source_registry")
+async def admin_source_registry(
+    request: Request,
+    lang: str = Query(default="en"),
+    admin: User = Depends(get_current_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    """Source registry management page with i18n support."""
+    from app.models import SourceRegistry
+    
+    # Load translations
+    import json
+    from pathlib import Path
+    
+    i18n_path = Path(__file__).parent.parent / "i18n" / f"{lang}.json"
+    translations = {}
+    if i18n_path.exists():
+        with open(i18n_path, 'r', encoding='utf-8') as f:
+            translations = json.load(f)
+    
+    # Get all sources
+    all_sources = (await session.execute(
+        select(SourceRegistry).order_by(
+            SourceRegistry.is_premium.desc(),
+            SourceRegistry.tier.asc(),
+            SourceRegistry.name.asc()
+        )
+    )).scalars().all()
+    
+    free_sources = [s for s in all_sources if not s.is_premium]
+    premium_sources = [s for s in all_sources if s.is_premium]
+    
+    # Get stats
+    total = len(all_sources)
+    free_count = len(free_sources)
+    premium_count = len(premium_sources)
+    enabled_count = sum(1 for s in all_sources if s.is_enabled)
+    
+    # Get unique platforms
+    platforms = sorted(set(s.platform for s in all_sources))
+    
+    stats = {
+        "total": total,
+        "free": free_count,
+        "premium": premium_count,
+        "enabled": enabled_count,
+        "disabled": total - enabled_count,
+    }
+    
+    return _templates(request).TemplateResponse(
+        "admin/source_registry.html",
+        {
+            "request": request,
+            "current_user": admin,
+            "free_sources": free_sources,
+            "premium_sources": premium_sources,
+            "stats": stats,
+            "platforms": platforms,
+            "lang": lang,
+            "t": translations,
+        },
+    )

@@ -77,20 +77,6 @@ class MedRxivSource(RssSource):
     ]
 
 
-class FrontiersSource(RssSource):
-    """Frontiers open access journals."""
-
-    name = "frontiers"
-    display_name = "Frontiers"
-    country = "intl"
-    language = "en"
-    category = "science"
-
-    feeds = [
-        ("https://www.frontiersin.org/articles/most-viewed/rss", "science"),
-    ]
-
-
 class BMCSource(RssSource):
     """BMC (BioMed Central) open access journals."""
 

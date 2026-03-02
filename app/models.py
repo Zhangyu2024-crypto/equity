@@ -126,6 +126,85 @@ class SourceState(Base):
     )
 
 
+class SourceRegistry(Base):
+    """Registry of all available information sources with metadata."""
+
+    __tablename__ = "source_registry"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(128), nullable=False, unique=True, index=True)
+    display_name: Mapped[str] = mapped_column(String(256), nullable=False)
+    display_name_zh: Mapped[Optional[str]] = mapped_column(String(256), nullable=True)
+    platform: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    category: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+
+    # Source classification
+    tier: Mapped[int] = mapped_column(Integer, nullable=False, default=3, index=True)
+    is_premium: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0", index=True,
+    )
+    is_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="1", index=True,
+    )
+
+    # Premium source info
+    requires_auth: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0",
+    )
+    cost_level: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    # free | low ($0-50/mo) | medium ($50-500/mo) | high ($500+/mo)
+    cost_info: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    auth_config_template: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    # Metadata
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    description_zh: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    homepage_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    api_docs_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+
+    # Stats
+    article_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0",
+    )
+    last_fetch_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
+    last_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "display_name": self.display_name,
+            "display_name_zh": self.display_name_zh,
+            "platform": self.platform,
+            "category": self.category,
+            "tier": self.tier,
+            "is_premium": self.is_premium,
+            "is_enabled": self.is_enabled,
+            "requires_auth": self.requires_auth,
+            "cost_level": self.cost_level,
+            "cost_info": self.cost_info,
+            "description": self.description,
+            "description_zh": self.description_zh,
+            "homepage_url": self.homepage_url,
+            "api_docs_url": self.api_docs_url,
+            "article_count": self.article_count,
+            "last_fetch_at": self.last_fetch_at.isoformat() if self.last_fetch_at else None,
+            "last_error": self.last_error,
+            "created_at": self.created_at.isoformat(),
+            "updated_at": self.updated_at.isoformat(),
+        }
+
+
 # ---------------------------------------------------------------------------
 # Custom Sources (user-defined RSS feeds)
 # ---------------------------------------------------------------------------

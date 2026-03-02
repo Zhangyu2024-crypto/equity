@@ -163,6 +163,14 @@ def _migrate_locale_columns(sync_conn) -> None:
             "CREATE INDEX IF NOT EXISTS ix_articles_author_handle ON articles (author_handle)"
         )
 
+    # --- source_registry table migrations ---
+    if "source_registry" in tables:
+        registry_cols = {
+            str(row[1])
+            for row in sync_conn.exec_driver_sql("PRAGMA table_info('source_registry')").fetchall()
+        }
+        # Add any missing columns here if needed in future migrations
+
     # --- users table migrations ---
     if "users" in tables:
         user_cols = {

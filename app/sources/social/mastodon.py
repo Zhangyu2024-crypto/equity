@@ -22,8 +22,12 @@ class MastodonSource(SocialSource):
 
     # Instances to monitor (news-focused)
     _INSTANCES = [
+        ("mastodon.social", "general"),
         ("journa.host", "journalism"),
         ("newsie.social", "news"),
+        ("infosec.exchange", "security"),
+        ("fosstodon.org", "opensource"),
+        ("techhub.social", "technology"),
     ]
 
     _LIMIT_PER_INSTANCE = 40

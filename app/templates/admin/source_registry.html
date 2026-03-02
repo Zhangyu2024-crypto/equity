@@ -1,0 +1,277 @@
+{% extends "admin/base.html" %}
+{% set active_page = "source_registry" %}
+{% block title %}{{ t.admin.sources.title }}{% endblock %}
+{% block page_title %}{{ t.admin.sources.title }}{% endblock %}
+
+{% block content %}
+<div class="admin-toolbar">
+  <div class="toolbar-left">
+    <select id="filter-type" class="search-select">
+      <option value="all">{{ t.admin.sources.filter.all }}</option>
+      <option value="free">{{ t.admin.sources.filter.free }}</option>
+      <option value="premium">{{ t.admin.sources.filter.premium }}</option>
+      <option value="enabled">{{ t.admin.sources.filter.enabled }}</option>
+      <option value="disabled">{{ t.admin.sources.filter.disabled }}</option>
+    </select>
+    <select id="filter-platform" class="search-select">
+      <option value="">All Platforms</option>
+      {% for platform in platforms %}
+      <option value="{{ platform }}">{{ platform }}</option>
+      {% endfor %}
+    </select>
+    <select id="filter-tier" class="search-select">
+      <option value="">All Tiers</option>
+      <option value="1">{{ t.admin.sources.tier_labels['1'] }}</option>
+      <option value="2">{{ t.admin.sources.tier_labels['2'] }}</option>
+      <option value="3">{{ t.admin.sources.tier_labels['3'] }}</option>
+    </select>
+  </div>
+  <div class="toolbar-right">
+    <button id="sync-sources-btn" class="btn btn-sm btn-accent">
+      {{ t.admin.sources.sync }}
+    </button>
+    <select id="lang-switcher" class="search-select">
+      <option value="en" {% if lang == 'en' %}selected{% endif %}>English</option>
+      <option value="zh" {% if lang == 'zh' %}selected{% endif %}>中文</option>
+    </select>
+  </div>
+</div>
+
+<!-- Stats KPI Cards -->
+<div class="kpi-grid" style="margin-bottom:1rem">
+  <div class="kpi-card kpi-accent">
+    <div class="kpi-value">{{ stats.total }}</div>
+    <div class="kpi-label">{{ t.admin.sources.stats.total_sources }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value">{{ stats.free }}</div>
+    <div class="kpi-label">{{ t.admin.sources.stats.free_sources }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value">{{ stats.premium }}</div>
+    <div class="kpi-label">{{ t.admin.sources.stats.premium_sources }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-value">{{ stats.enabled }}</div>
+    <div class="kpi-label">{{ t.admin.sources.stats.enabled_sources }}</div>
+  </div>
+</div>
+
+<!-- Free Sources Section -->
+<div class="admin-panel">
+  <h3 class="panel-title">{{ t.admin.sources.free_sources }} ({{ stats.free }})</h3>
+  <table class="admin-table" id="free-sources-table">
+    <thead>
+      <tr>
+        <th>{{ t.admin.sources.status }}</th>
+        <th>{{ t.admin.sources.tier }}</th>
+        <th>{{ t.admin.sources.platform }}</th>
+        <th>Name</th>
+        <th>Display Name</th>
+        <th>{{ t.admin.sources.category }}</th>
+        <th>{{ t.admin.sources.actions }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for source in free_sources %}
+      <tr data-source-id="{{ source.id }}" data-is-premium="false" data-platform="{{ source.platform }}" data-tier="{{ source.tier }}" data-enabled="{{ source.is_enabled }}">
+        <td>
+          {% if source.is_enabled %}
+          <span class="badge badge-ok">{{ t.admin.sources.enabled }}</span>
+          {% else %}
+          <span class="badge badge-off">{{ t.admin.sources.disabled }}</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if source.tier == 1 %}<span class="badge badge-tier1">T1</span>
+          {% elif source.tier == 2 %}<span class="badge badge-tier2">T2</span>
+          {% else %}<span class="badge badge-tier3">T3</span>{% endif %}
+        </td>
+        <td><span class="badge">{{ source.platform }}</span></td>
+        <td><code>{{ source.name }}</code></td>
+        <td>
+          {% if lang == 'zh' and source.display_name_zh %}
+          {{ source.display_name_zh }}
+          {% else %}
+          {{ source.display_name }}
+          {% endif %}
+        </td>
+        <td>{{ source.category }}</td>
+        <td class="cell-actions">
+          {% if source.is_enabled %}
+          <button class="btn btn-sm btn-outline-dark toggle-source-btn" data-action="disable">
+            {{ t.admin.sources.disable }}
+          </button>
+          {% else %}
+          <button class="btn btn-sm btn-accent toggle-source-btn" data-action="enable">
+            {{ t.admin.sources.enable }}
+          </button>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Premium Sources Section -->
+<div class="admin-panel">
+  <h3 class="panel-title">{{ t.admin.sources.premium_sources }} ({{ stats.premium }})</h3>
+  <table class="admin-table" id="premium-sources-table">
+    <thead>
+      <tr>
+        <th>{{ t.admin.sources.status }}</th>
+        <th>Cost</th>
+        <th>{{ t.admin.sources.platform }}</th>
+        <th>Name</th>
+        <th>Display Name</th>
+        <th>{{ t.admin.sources.category }}</th>
+        <th>{{ t.admin.sources.actions }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if premium_sources|length == 0 %}
+      <tr><td colspan="7" class="empty-cell">No premium sources configured yet.</td></tr>
+      {% endif %}
+      {% for source in premium_sources %}
+      <tr data-source-id="{{ source.id }}" data-is-premium="true" data-platform="{{ source.platform }}" data-tier="{{ source.tier }}" data-enabled="{{ source.is_enabled }}">
+        <td>
+          {% if source.is_enabled %}
+          <span class="badge badge-ok">{{ t.admin.sources.enabled }}</span>
+          {% else %}
+          <span class="badge badge-off">{{ t.admin.sources.disabled }}</span>
+          {% endif %}
+        </td>
+        <td>
+          <span class="badge badge-warning">
+            {{ t.admin.sources.cost_levels[source.cost_level] if source.cost_level else 'N/A' }}
+          </span>
+        </td>
+        <td><span class="badge">{{ source.platform }}</span></td>
+        <td><code>{{ source.name }}</code></td>
+        <td>
+          {% if lang == 'zh' and source.display_name_zh %}
+          {{ source.display_name_zh }}
+          {% else %}
+          {{ source.display_name }}
+          {% endif %}
+        </td>
+        <td>{{ source.category }}</td>
+        <td class="cell-actions">
+          {% if source.is_enabled %}
+          <button class="btn btn-sm btn-outline-dark toggle-source-btn" data-action="disable">
+            {{ t.admin.sources.disable }}
+          </button>
+          {% else %}
+          <button class="btn btn-sm btn-accent toggle-source-btn" data-action="enable">
+            {{ t.admin.sources.enable }}
+          </button>
+          {% endif %}
+          <button class="btn btn-sm btn-outline-dark" onclick="alert('Configuration UI coming soon')">
+            {{ t.admin.sources.configure }}
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+// Language switcher
+document.getElementById('lang-switcher').addEventListener('change', function(e) {
+  const lang = e.target.value;
+  window.location.href = '{{ url_for("admin_source_registry") }}?lang=' + lang;
+});
+
+// Sync sources
+document.getElementById('sync-sources-btn').addEventListener('click', async function() {
+  const btn = this;
+  btn.disabled = true;
+  btn.textContent = 'Syncing...';
+
+  try {
+    const resp = await fetch('/api/admin/sources/sync', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + localStorage.getItem('token')
+      }
+    });
+
+    if (resp.ok) {
+      alert('{{ t.admin.sources.messages.sync_success }}');
+      window.location.reload();
+    } else {
+      alert('Sync failed');
+    }
+  } catch (err) {
+    alert('Error: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '{{ t.admin.sources.sync }}';
+  }
+});
+
+// Toggle source enable/disable
+document.querySelectorAll('.toggle-source-btn').forEach(btn => {
+  btn.addEventListener('click', async function() {
+    const row = this.closest('tr');
+    const sourceId = row.dataset.sourceId;
+    const action = this.dataset.action;
+
+    this.disabled = true;
+    const originalText = this.textContent;
+    this.textContent = 'Processing...';
+
+    try {
+      const resp = await fetch(`/api/admin/sources/${sourceId}/${action}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + localStorage.getItem('token')
+        }
+      });
+
+      if (resp.ok) {
+        window.location.reload();
+      } else {
+        alert(`Failed to ${action} source`);
+      }
+    } catch (err) {
+      alert('Error: ' + err.message);
+    } finally {
+      this.disabled = false;
+      this.textContent = originalText;
+    }
+  });
+});
+
+// Filtering
+function applyFilters() {
+  const filterType = document.getElementById('filter-type').value;
+  const filterPlatform = document.getElementById('filter-platform').value;
+  const filterTier = document.getElementById('filter-tier').value;
+
+  document.querySelectorAll('#free-sources-table tbody tr, #premium-sources-table tbody tr').forEach(row => {
+    let show = true;
+
+    // Type filter
+    if (filterType === 'free' && row.dataset.isPremium === 'true') show = false;
+    if (filterType === 'premium' && row.dataset.isPremium === 'false') show = false;
+    if (filterType === 'enabled' && row.dataset.enabled !== 'True') show = false;
+    if (filterType === 'disabled' && row.dataset.enabled === 'True') show = false;
+
+    // Platform filter
+    if (filterPlatform && row.dataset.platform !== filterPlatform) show = false;
+
+    // Tier filter
+    if (filterTier && row.dataset.tier !== filterTier) show = false;
+
+    row.style.display = show ? '' : 'none';
+  });
+}
+
+document.getElementById('filter-type').addEventListener('change', applyFilters);
+document.getElementById('filter-platform').addEventListener('change', applyFilters);
+document.getElementById('filter-tier').addEventListener('change', applyFilters);
+</script>
+{% endblock %}

@@ -1,0 +1,53 @@
+{
+  "admin": {
+    "sources": {
+      "title": "信息源管理",
+      "free_sources": "免费信息源",
+      "premium_sources": "高质量付费源",
+      "total": "总计",
+      "enabled": "已启用",
+      "disabled": "已禁用",
+      "platform": "平台",
+      "tier": "层级",
+      "category": "分类",
+      "status": "状态",
+      "actions": "操作",
+      "enable": "启用",
+      "disable": "禁用",
+      "configure": "配置",
+      "sync": "同步信息源",
+      "filter": {
+        "all": "全部",
+        "free": "仅免费",
+        "premium": "仅付费",
+        "enabled": "仅已启用",
+        "disabled": "仅已禁用"
+      },
+      "tier_labels": {
+        "1": "层级 1（5 分钟）",
+        "2": "层级 2（25 分钟）",
+        "3": "层级 3（60 分钟）"
+      },
+      "cost_levels": {
+        "free": "免费",
+        "low": "低成本（$0-50/月）",
+        "medium": "中等成本（$50-500/月）",
+        "high": "高成本（$500+/月）"
+      },
+      "stats": {
+        "total_sources": "总信息源数",
+        "free_sources": "免费信息源",
+        "premium_sources": "付费信息源",
+        "enabled_sources": "已启用信息源",
+        "by_platform": "按平台分布",
+        "by_tier": "按层级分布"
+      },
+      "messages": {
+        "sync_success": "信息源同步成功",
+        "enable_success": "信息源已启用",
+        "disable_success": "信息源已禁用",
+        "update_success": "信息源已更新"
+      }
+    }
+  }
+}
