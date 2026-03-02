@@ -138,6 +138,26 @@ class AIClient:
 
         raise RuntimeError("Unexpected retry loop exit")  # pragma: no cover
 
+    # ── Public low-level chat (for external modules) ────────────
+
+    async def chat(
+        self,
+        *,
+        model: str,
+        system: str,
+        user: str,
+        temperature: float,
+        max_tokens: int,
+    ) -> str:
+        """Public delegate to ``_chat`` for use by SmartAIClient and others."""
+        return await self._chat(
+            model=model,
+            system=system,
+            user=user,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+
     # ── Heuristic fallback (no API) ───────────────────────────────
 
     def _heuristic_match(

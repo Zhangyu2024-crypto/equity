@@ -13,6 +13,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
 from app.ai.pipeline import AIPipeline
+from app.ai.smart_pipeline import SmartPipeline
 from app.config import settings
 from app.database import AsyncSessionLocal, engine, init_db
 from app.notifications.dispatcher import NotificationDispatcher
@@ -23,6 +24,7 @@ from app.routers.auth import router as auth_router
 from app.routers.channels import router as channels_router
 from app.routers.digests import router as digests_router
 from app.routers.pages import router as pages_router
+from app.routers.smart_subscriptions import router as smart_subscriptions_router
 from app.routers.subscriptions import router as subscriptions_router
 from app.scheduler import Aggregator, create_scheduler
 
@@ -42,12 +44,14 @@ async def lifespan(application: FastAPI):
     application.state.aggregator = Aggregator(session_factory=AsyncSessionLocal)
     await application.state.aggregator.reload_sources()
     application.state.ai_pipeline = AIPipeline(session_factory=AsyncSessionLocal)
+    application.state.smart_pipeline = SmartPipeline(session_factory=AsyncSessionLocal)
     application.state.notification_dispatcher = NotificationDispatcher(
         session_factory=AsyncSessionLocal,
     )
     application.state.scheduler = create_scheduler(
         application.state.aggregator,
         ai_pipeline=application.state.ai_pipeline,
+        smart_pipeline=application.state.smart_pipeline,
         notification_dispatcher=application.state.notification_dispatcher,
     )
     application.state.scheduler.start()
@@ -94,6 +98,7 @@ app.include_router(admin_sources_router)
 app.include_router(api_router)
 app.include_router(auth_router)
 app.include_router(subscriptions_router)
+app.include_router(smart_subscriptions_router)
 app.include_router(digests_router)
 app.include_router(channels_router)
 

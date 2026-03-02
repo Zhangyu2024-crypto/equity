@@ -298,6 +298,9 @@ class User(Base):
     subscriptions: Mapped[List["Subscription"]] = relationship(
         back_populates="user", cascade="all, delete-orphan",
     )
+    smart_subscriptions: Mapped[List["SmartSubscription"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan",
+    )
     digests: Mapped[List["Digest"]] = relationship(
         back_populates="user", cascade="all, delete-orphan",
     )
@@ -392,6 +395,9 @@ class Digest(Base):
     subscription_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("subscriptions.id", ondelete="SET NULL"), nullable=True, index=True,
     )
+    smart_subscription_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("smart_subscriptions.id", ondelete="SET NULL"), nullable=True, index=True,
+    )
     title: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
     content: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     article_count: Mapped[int] = mapped_column(
@@ -409,6 +415,9 @@ class Digest(Base):
 
     user: Mapped["User"] = relationship(back_populates="digests")
     subscription: Mapped[Optional["Subscription"]] = relationship(back_populates="digests")
+    smart_subscription: Mapped[Optional["SmartSubscription"]] = relationship(
+        back_populates="digests",
+    )
     articles: Mapped[List["DigestArticle"]] = relationship(
         back_populates="digest", cascade="all, delete-orphan",
     )
@@ -495,3 +504,136 @@ class NotificationLog(Base):
     user: Mapped["User"] = relationship(back_populates="notification_logs")
     digest: Mapped[Optional["Digest"]] = relationship(back_populates="notification_logs")
     channel: Mapped[Optional["NotificationChannel"]] = relationship(back_populates="logs")
+
+
+# ---------------------------------------------------------------------------
+# Smart Subscription (LLM-driven topic monitoring)
+# ---------------------------------------------------------------------------
+
+class SmartSubscription(Base):
+    __tablename__ = "smart_subscriptions"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True,
+    )
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+
+    # User input
+    user_query: Mapped[str] = mapped_column(Text, nullable=False)
+    user_context: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    # LLM-generated strategy
+    analysis_strategy: Mapped[str] = mapped_column(Text, nullable=False)
+    source_weights: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    strategy_history: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    assessment_history: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    # Control
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="1",
+    )
+    auto_adjust: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="1",
+    )
+    notification_threshold: Mapped[float] = mapped_column(
+        Float, nullable=False, default=0.7, server_default="0.7",
+    )
+    max_articles_per_digest: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=20, server_default="20",
+    )
+    digest_schedule: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="daily", server_default="daily",
+    )
+
+    # Timestamps
+    last_strategy_update: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
+    last_analysis_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
+    last_processed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    # Relationships
+    user: Mapped["User"] = relationship(back_populates="smart_subscriptions")
+    matched_articles: Mapped[List["SmartMatchedArticle"]] = relationship(
+        back_populates="smart_subscription", cascade="all, delete-orphan",
+    )
+    topic_analyses: Mapped[List["TopicAnalysis"]] = relationship(
+        back_populates="smart_subscription", cascade="all, delete-orphan",
+    )
+    digests: Mapped[List["Digest"]] = relationship(back_populates="smart_subscription")
+
+
+class SmartMatchedArticle(Base):
+    __tablename__ = "smart_matched_articles"
+    __table_args__ = (
+        UniqueConstraint(
+            "smart_subscription_id", "article_id", name="uq_smart_sub_article",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    smart_subscription_id: Mapped[int] = mapped_column(
+        ForeignKey("smart_subscriptions.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    article_id: Mapped[int] = mapped_column(
+        ForeignKey("articles.id", ondelete="CASCADE"), nullable=False, index=True,
+    )
+    relevance_score: Mapped[float] = mapped_column(Float, nullable=False)
+    match_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    key_entities: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    sentiment: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    ai_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    matched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(),
+    )
+
+    smart_subscription: Mapped["SmartSubscription"] = relationship(
+        back_populates="matched_articles",
+    )
+    article: Mapped["Article"] = relationship()
+
+
+class TopicAnalysis(Base):
+    __tablename__ = "topic_analyses"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    smart_subscription_id: Mapped[int] = mapped_column(
+        ForeignKey("smart_subscriptions.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    period_start: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False,
+    )
+    period_end: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False,
+    )
+    timeline: Mapped[str] = mapped_column(Text, nullable=False)
+    key_events: Mapped[str] = mapped_column(Text, nullable=False)
+    trends: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    stance_analysis: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    predictions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    analysis_result: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    confidence: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    article_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0",
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(),
+    )
+
+    smart_subscription: Mapped["SmartSubscription"] = relationship(
+        back_populates="topic_analyses",
+    )

@@ -220,6 +220,7 @@ class Aggregator:
 def create_scheduler(
     aggregator: Aggregator,
     ai_pipeline: Optional[Any] = None,
+    smart_pipeline: Optional[Any] = None,
     notification_dispatcher: Optional[Any] = None,
 ) -> AsyncIOScheduler:
     scheduler = AsyncIOScheduler(
@@ -280,6 +281,81 @@ def create_scheduler(
             hour=8,
             minute=0,
             id="ai_digest_weekly",
+            replace_existing=True,
+        )
+
+    # Smart pipeline jobs
+    if smart_pipeline is not None:
+        scheduler.add_job(
+            smart_pipeline.process_smart_subscriptions,
+            trigger="interval",
+            seconds=_poll_seconds(1) + 90,
+            id="smart_match_articles",
+            replace_existing=True,
+        )
+        scheduler.add_job(
+            smart_pipeline.run_scheduled_analyses,
+            args=["hourly"],
+            trigger="cron",
+            hour="*",
+            minute=0,
+            id="smart_analysis_hourly",
+            replace_existing=True,
+        )
+        scheduler.add_job(
+            smart_pipeline.generate_scheduled_smart_digests,
+            args=["hourly"],
+            trigger="cron",
+            hour="*",
+            minute=10,
+            id="smart_digest_hourly",
+            replace_existing=True,
+        )
+        scheduler.add_job(
+            smart_pipeline.run_scheduled_analyses,
+            args=["daily"],
+            trigger="cron",
+            hour=7,
+            minute=30,
+            id="smart_analysis_daily",
+            replace_existing=True,
+        )
+        scheduler.add_job(
+            smart_pipeline.generate_scheduled_smart_digests,
+            args=["daily"],
+            trigger="cron",
+            hour=8,
+            minute=15,
+            id="smart_digest_daily",
+            replace_existing=True,
+        )
+        scheduler.add_job(
+            smart_pipeline.run_scheduled_analyses,
+            args=["weekly"],
+            trigger="cron",
+            day_of_week="mon",
+            hour=7,
+            minute=30,
+            id="smart_analysis_weekly",
+            replace_existing=True,
+        )
+        scheduler.add_job(
+            smart_pipeline.generate_scheduled_smart_digests,
+            args=["weekly"],
+            trigger="cron",
+            day_of_week="mon",
+            hour=8,
+            minute=15,
+            id="smart_digest_weekly",
+            replace_existing=True,
+        )
+        scheduler.add_job(
+            smart_pipeline.adjust_strategies,
+            trigger="cron",
+            day_of_week="sun",
+            hour=3,
+            minute=0,
+            id="smart_strategy_adjust",
             replace_existing=True,
         )
 

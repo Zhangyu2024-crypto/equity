@@ -186,6 +186,50 @@ def _migrate_locale_columns(sync_conn) -> None:
             "CREATE INDEX IF NOT EXISTS ix_users_is_admin ON users (is_admin)"
         )
 
+    # --- digests table migrations ---
+    if "digests" in tables:
+        digest_cols = {
+            str(row[1])
+            for row in sync_conn.exec_driver_sql("PRAGMA table_info('digests')").fetchall()
+        }
+        if "smart_subscription_id" not in digest_cols:
+            sync_conn.exec_driver_sql(
+                "ALTER TABLE digests ADD COLUMN smart_subscription_id INTEGER"
+            )
+            logger.info("Migration: added digests.smart_subscription_id column")
+        sync_conn.exec_driver_sql(
+            "CREATE INDEX IF NOT EXISTS ix_digests_smart_subscription_id "
+            "ON digests (smart_subscription_id)"
+        )
+
+    # --- topic_analyses table migrations ---
+    if "topic_analyses" in tables:
+        ta_cols = {
+            str(row[1])
+            for row in sync_conn.exec_driver_sql(
+                "PRAGMA table_info('topic_analyses')"
+            ).fetchall()
+        }
+        if "analysis_result" not in ta_cols:
+            sync_conn.exec_driver_sql(
+                "ALTER TABLE topic_analyses ADD COLUMN analysis_result TEXT"
+            )
+            logger.info("Migration: added topic_analyses.analysis_result column")
+
+    # --- smart_subscriptions table migrations ---
+    if "smart_subscriptions" in tables:
+        ss_cols = {
+            str(row[1])
+            for row in sync_conn.exec_driver_sql(
+                "PRAGMA table_info('smart_subscriptions')"
+            ).fetchall()
+        }
+        if "assessment_history" not in ss_cols:
+            sync_conn.exec_driver_sql(
+                "ALTER TABLE smart_subscriptions ADD COLUMN assessment_history TEXT"
+            )
+            logger.info("Migration: added smart_subscriptions.assessment_history column")
+
 
 async def _seed_admin(session: AsyncSession) -> None:
     """Create default admin user if not exists; ensure admin flag is set."""
