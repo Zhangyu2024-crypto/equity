@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import math
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -11,7 +13,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth import get_current_user, get_current_user_optional
 from app.config import settings
 from app.database import get_session
-from app.models import Article, Digest, DigestArticle, Subscription, SubscriptionArticle, User
+from app.models import (
+    Article,
+    Digest,
+    DigestArticle,
+    SmartMatchedArticle,
+    SmartSubscription,
+    Subscription,
+    SubscriptionArticle,
+    TopicAnalysis,
+    User,
+)
 from app.regions import (
     get_countries_for_region,
     get_region,
@@ -173,13 +185,31 @@ async def register_page(
 async def dashboard_page(
     request: Request,
     session: AsyncSession = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
+    if not current_user:
+        templates = request.app.state.templates
+        return templates.TemplateResponse(
+            "dashboard.html",
+            {
+                "request": request,
+                "current_user": None,
+                "subscriptions": [],
+            },
+        )
     subscriptions = (
         await session.scalars(
             select(Subscription)
             .where(Subscription.user_id == current_user.id)
             .order_by(desc(Subscription.updated_at), desc(Subscription.id))
+        )
+    ).all()
+
+    smart_subs = (
+        await session.scalars(
+            select(SmartSubscription)
+            .where(SmartSubscription.user_id == current_user.id)
+            .order_by(desc(SmartSubscription.updated_at), desc(SmartSubscription.id))
         )
     ).all()
 
@@ -190,6 +220,7 @@ async def dashboard_page(
             "request": request,
             "current_user": current_user,
             "subscriptions": subscriptions,
+            "smart_subs": smart_subs,
         },
     )
 
@@ -199,8 +230,10 @@ async def subscription_detail_page(
     subscription_id: int,
     request: Request,
     session: AsyncSession = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
+    if not current_user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Subscription not found")
     subscription = await session.scalar(
         select(Subscription).where(
             Subscription.id == subscription_id,
@@ -239,8 +272,10 @@ async def digest_view_page(
     digest_id: int,
     request: Request,
     session: AsyncSession = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
+    if not current_user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Digest not found")
     digest = await session.scalar(
         select(Digest).where(
             Digest.id == digest_id,
@@ -269,5 +304,175 @@ async def digest_view_page(
             "digest_articles": [
                 {"link": link, "article": article} for link, article in rows
             ],
+        },
+    )
+
+
+def _safe_json(raw: Optional[str]):
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        return None
+
+
+@router.get("/smart", name="smart_list_page")
+async def smart_list_page(
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    current_user: Optional[User] = Depends(get_current_user_optional),
+):
+    """AI Intelligence Center - Smart Subscriptions list page."""
+    if not current_user:
+        # Show empty state for non-authenticated users
+        templates = request.app.state.templates
+        return templates.TemplateResponse(
+            "smart_list.html",
+            {
+                "request": request,
+                "current_user": None,
+                "smart_subs": [],
+                "stats": {
+                    "total": 0,
+                    "active": 0,
+                    "recent_analyses": 0,
+                },
+            },
+        )
+
+    smart_subs = (
+        await session.scalars(
+            select(SmartSubscription)
+            .where(SmartSubscription.user_id == current_user.id)
+            .order_by(desc(SmartSubscription.created_at))
+        )
+    ).all()
+
+    # Stats
+    total_count = len(smart_subs)
+    active_count = sum(1 for s in smart_subs if s.is_active)
+
+    # Recent activity (last 7 days)
+    seven_days_ago = datetime.now(timezone.utc) - timedelta(days=7)
+    recent_analyses = await session.scalar(
+        select(func.count(TopicAnalysis.id))
+        .join(SmartSubscription, TopicAnalysis.smart_subscription_id == SmartSubscription.id)
+        .where(
+            SmartSubscription.user_id == current_user.id,
+            TopicAnalysis.created_at >= seven_days_ago,
+        )
+    )
+
+    templates = request.app.state.templates
+    return templates.TemplateResponse(
+        "smart_list.html",
+        {
+            "request": request,
+            "current_user": current_user,
+            "smart_subs": smart_subs,
+            "stats": {
+                "total": total_count,
+                "active": active_count,
+                "recent_analyses": recent_analyses or 0,
+            },
+        },
+    )
+
+
+@router.get("/smart/create", name="smart_create_page")
+async def smart_create_page(
+    request: Request,
+    current_user: Optional[User] = Depends(get_current_user_optional),
+):
+    """Create new smart subscription page."""
+    templates = request.app.state.templates
+    return templates.TemplateResponse(
+        "smart_create.html",
+        {
+            "request": request,
+            "current_user": current_user,
+        },
+    )
+
+
+@router.get("/smart/{sub_id}", name="smart_detail_page")
+async def smart_detail_page(
+    sub_id: int,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    current_user: Optional[User] = Depends(get_current_user_optional),
+):
+    if not current_user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Smart subscription not found")
+    sub = await session.scalar(
+        select(SmartSubscription).where(
+            SmartSubscription.id == sub_id,
+            SmartSubscription.user_id == current_user.id,
+        )
+    )
+    if not sub:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Smart subscription not found")
+
+    # Matched articles (latest 30)
+    matched_rows = (
+        await session.execute(
+            select(SmartMatchedArticle, Article)
+            .join(Article, SmartMatchedArticle.article_id == Article.id)
+            .where(SmartMatchedArticle.smart_subscription_id == sub.id)
+            .order_by(
+                desc(SmartMatchedArticle.relevance_score),
+                desc(SmartMatchedArticle.matched_at),
+            )
+            .limit(30)
+        )
+    ).all()
+
+    # Latest analysis
+    latest_analysis = await session.scalar(
+        select(TopicAnalysis)
+        .where(TopicAnalysis.smart_subscription_id == sub.id)
+        .order_by(desc(TopicAnalysis.created_at))
+        .limit(1)
+    )
+
+    # Recent digests
+    digests = (
+        await session.scalars(
+            select(Digest)
+            .where(Digest.smart_subscription_id == sub.id)
+            .order_by(desc(Digest.generated_at))
+            .limit(10)
+        )
+    ).all()
+
+    # Parse strategy for display
+    strategy = _safe_json(sub.analysis_strategy) or {}
+    analysis_config = strategy.get("analysis_config")
+
+    # Parse analysis result
+    analysis_result = None
+    if latest_analysis and latest_analysis.analysis_result:
+        analysis_result = _safe_json(latest_analysis.analysis_result)
+
+    # Assessment history
+    assessment_history = _safe_json(sub.assessment_history) or []
+
+    templates = request.app.state.templates
+    return templates.TemplateResponse(
+        "smart_detail.html",
+        {
+            "request": request,
+            "current_user": current_user,
+            "sub": sub,
+            "strategy": strategy,
+            "analysis_config": analysis_config,
+            "matched_articles": [
+                {"link": link, "article": article} for link, article in matched_rows
+            ],
+            "latest_analysis": latest_analysis,
+            "analysis_result": analysis_result,
+            "digests": digests,
+            "assessment_history": assessment_history,
         },
     )

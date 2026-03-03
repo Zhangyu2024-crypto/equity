@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}AI Intelligence &middot; Smart Subscriptions{% endblock %}
+
+{% block content %}
+<section class="dashboard-header ai-page-head">
+  <p class="eyebrow">AI Intelligence Center</p>
+  <h2>Smart Subscriptions</h2>
+  <p class="auth-subtitle">AI-driven source planning, continuous trend analysis, and actionable digest generation.</p>
+  <div class="form-actions">
+    <a class="btn btn-accent" href="{{ url_for('smart_create_page') }}">+ New Smart Subscription</a>
+  </div>
+</section>
+
+{# ── KPI Stats ───────────────────────────────────────────── #}
+<section class="ai-kpi-grid">
+  <article class="ai-kpi-card">
+    <span class="ai-kpi-value">{{ stats.total }}</span>
+    <span class="ai-kpi-label">Total</span>
+  </article>
+  <article class="ai-kpi-card">
+    <span class="ai-kpi-value">{{ stats.active }}</span>
+    <span class="ai-kpi-label">Active</span>
+  </article>
+  <article class="ai-kpi-card">
+    <span class="ai-kpi-value">{{ stats.recent_analyses }}</span>
+    <span class="ai-kpi-label">Analyses (7d)</span>
+  </article>
+</section>
+
+{# ── Filter Tabs ─────────────────────────────────────────── #}
+<section class="ai-filter-shell">
+  <nav class="ai-filter-bar" aria-label="Subscription filters">
+    <button class="ai-filter-tab active" type="button" data-filter="all" aria-pressed="true">
+      <span class="ai-filter-label">All</span>
+      <span class="ai-filter-count">{{ stats.total }}</span>
+    </button>
+    <button class="ai-filter-tab" type="button" data-filter="active" aria-pressed="false">
+      <span class="ai-filter-label">Active</span>
+      <span class="ai-filter-count">{{ stats.active }}</span>
+    </button>
+    <button class="ai-filter-tab" type="button" data-filter="inactive" aria-pressed="false">
+      <span class="ai-filter-label">Inactive</span>
+      <span class="ai-filter-count">{{ stats.total - stats.active }}</span>
+    </button>
+    <button class="ai-filter-tab" type="button" data-filter="auto" aria-pressed="false">
+      <span class="ai-filter-label">Auto-adjust</span>
+      <span class="ai-filter-count">{{ smart_subs | selectattr('auto_adjust') | list | length }}</span>
+    </button>
+  </nav>
+</section>
+
+{# ── Subscription Grid ──────────────────────────────────── #}
+<section class="sub-grid" id="smart-list-grid">
+  {% for s in smart_subs %}
+  <a class="sub-card smart-sub-card {% if not s.is_active %}sub-inactive{% endif %}"
+     href="{{ url_for('smart_detail_page', sub_id=s.id) }}"
+     data-active="{{ '1' if s.is_active else '0' }}"
+     data-auto="{{ '1' if s.auto_adjust else '0' }}">
+    <div class="sub-card-head">
+      <h3 class="sub-card-title">{{ s.name }}</h3>
+      {% if s.is_active %}
+        <span class="sub-status sub-active-badge">Active</span>
+      {% else %}
+        <span class="sub-status sub-inactive-badge">Inactive</span>
+      {% endif %}
+    </div>
+    <p class="sub-keywords">{{ s.user_query[:140] }}{% if s.user_query|length > 140 %}&hellip;{% endif %}</p>
+    <div class="sub-meta">
+      <span class="pill-sm pill-smart">AI-Powered</span>
+      <span class="pill-sm">{{ s.digest_schedule }}</span>
+      {% if s.auto_adjust %}
+      <span class="pill-sm pill-auto">Auto-adjust</span>
+      {% endif %}
+    </div>
+  </a>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">&#x1F9E0;</div>
+    <h2>No smart subscriptions yet</h2>
+    <p>Create your first AI-powered subscription to start automatic monitoring.</p>
+    <a class="btn btn-accent" href="{{ url_for('smart_create_page') }}" style="margin-top:1rem;display:inline-flex">Create Now</a>
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  const tabs = Array.from(document.querySelectorAll('.ai-filter-tab'));
+  const cards = Array.from(document.querySelectorAll('#smart-list-grid > .sub-card'));
+
+  function applyFilter(activeTab) {
+    tabs.forEach(tab => {
+      const isActive = tab === activeTab;
+      tab.classList.toggle('active', isActive);
+      tab.setAttribute('aria-pressed', String(isActive));
+    });
+    const filter = activeTab.dataset.filter;
+    cards.forEach(card => {
+      const isActive = card.dataset.active === '1';
+      const isAuto = card.dataset.auto === '1';
+      card.hidden = !(
+        filter === 'all' ||
+        (filter === 'active' && isActive) ||
+        (filter === 'inactive' && !isActive) ||
+        (filter === 'auto' && isAuto)
+      );
+    });
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => applyFilter(tab));
+    tab.addEventListener('keydown', (e) => {
+      let target;
+      if (e.key === 'ArrowRight') target = tabs[(index + 1) % tabs.length];
+      else if (e.key === 'ArrowLeft') target = tabs[(index - 1 + tabs.length) % tabs.length];
+      else if (e.key === 'Home') target = tabs[0];
+      else if (e.key === 'End') target = tabs[tabs.length - 1];
+      if (target) {
+        e.preventDefault();
+        target.focus();
+        applyFilter(target);
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

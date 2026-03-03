@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Create Smart Subscription &middot; AI Intelligence{% endblock %}
+
+{% block content %}
+<section class="dashboard-header ai-page-head">
+  <div class="sub-detail-nav">
+    <a href="{{ url_for('smart_list_page') }}" class="back-link">&larr; Back to AI Center</a>
+  </div>
+  <h2>Create Smart Subscription</h2>
+  <p class="auth-subtitle">Describe what you want to monitor. The AI will plan optimal sources, analysis framework, and output structure automatically.</p>
+</section>
+
+<section class="create-form-card">
+  <form id="smart-create-form" class="auth-form">
+    <label class="form-group">
+      <span>Name</span>
+      <input class="input-field" type="text" name="name" maxlength="128" required
+        placeholder="e.g. US-China Semiconductor Policy Monitor">
+    </label>
+    <label class="form-group">
+      <span>Monitoring Query</span>
+      <textarea class="input-field" name="user_query" rows="4" required
+        placeholder="e.g. Will the US attack Iran in the next 6 months? Track diplomatic signals, military movements, and political statements."></textarea>
+    </label>
+    <label class="form-group">
+      <span>Additional Context (optional)</span>
+      <textarea class="input-field" name="user_context" rows="3"
+        placeholder="e.g. I'm particularly interested in the nuclear deal negotiations and oil market impact."></textarea>
+    </label>
+    <div class="form-row">
+      <label class="form-group">
+        <span>Schedule</span>
+        <select class="input-field" name="digest_schedule">
+          <option value="hourly">Hourly</option>
+          <option value="daily" selected>Daily</option>
+          <option value="weekly">Weekly</option>
+        </select>
+      </label>
+      <label class="form-group">
+        <span>Max Articles / Digest</span>
+        <input class="input-field" type="number" name="max_articles_per_digest" value="20" min="1" max="200">
+      </label>
+    </div>
+    <div class="form-row">
+      <label class="form-group">
+        <span>Relevance Threshold</span>
+        <input class="input-field" type="number" name="notification_threshold" value="0.7" min="0" max="1" step="0.05">
+      </label>
+      <label class="form-group smart-toggle-group">
+        <span>Auto-adjust Strategy</span>
+        <label class="toggle-label">
+          <input type="checkbox" name="auto_adjust" checked>
+          <span class="toggle-text">Allow AI to refine source priorities over time</span>
+        </label>
+      </label>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-accent" type="submit" id="smart-create-submit">Create Smart Subscription</button>
+      <a class="btn btn-outline-dark" href="{{ url_for('smart_list_page') }}">Cancel</a>
+    </div>
+  </form>
+  <p id="smart-create-error" class="form-error" hidden></p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  const form = document.getElementById('smart-create-form');
+  const submitBtn = document.getElementById('smart-create-submit');
+  const errorEl = document.getElementById('smart-create-error');
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorEl.hidden = true;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Creating (AI planning sources...)';
+    const fd = new FormData(form);
+    const payload = {
+      name: String(fd.get('name') || '').trim(),
+      user_query: String(fd.get('user_query') || '').trim(),
+      user_context: String(fd.get('user_context') || '').trim() || null,
+      digest_schedule: String(fd.get('digest_schedule') || 'daily'),
+      max_articles_per_digest: parseInt(String(fd.get('max_articles_per_digest') || '20'), 10),
+      notification_threshold: parseFloat(String(fd.get('notification_threshold') || '0.7')),
+      auto_adjust: !!fd.get('auto_adjust'),
+    };
+    try {
+      const res = await fetch('/api/smart-subscriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(typeof body.detail === 'string' ? body.detail : 'Failed to create smart subscription');
+      }
+      const data = await res.json();
+      window.location.href = '/smart/' + data.id;
+    } catch (err) {
+      errorEl.textContent = err instanceof Error ? err.message : 'Failed';
+      errorEl.hidden = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Create Smart Subscription';
+    }
+  });
+})();
+</script>
+{% endblock %}

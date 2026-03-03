@@ -1054,17 +1054,17 @@ async def admin_scheduler_resume(
 @router.get("/source-registry", name="admin_source_registry")
 async def admin_source_registry(
     request: Request,
-    lang: str = Query(default="en"),
     admin: User = Depends(get_current_admin),
     session: AsyncSession = Depends(get_session),
 ):
-    """Source registry management page with i18n support."""
+    """Source registry management page."""
     from app.models import SourceRegistry
-    
+
     # Load translations
     import json
     from pathlib import Path
-    
+
+    lang = "en"
     i18n_path = Path(__file__).parent.parent / "i18n" / f"{lang}.json"
     translations = {}
     if i18n_path.exists():
@@ -1109,7 +1109,6 @@ async def admin_source_registry(
             "premium_sources": premium_sources,
             "stats": stats,
             "platforms": platforms,
-            "lang": lang,
             "t": translations,
         },
     )

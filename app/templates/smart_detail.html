@@ -1,0 +1,503 @@
+{% extends "base.html" %}
+
+{% block title %}{{ sub.name }} &middot; Smart Subscription{% endblock %}
+
+{% block content %}
+<section class="dashboard-header">
+  <div class="sub-detail-nav">
+    <a href="{{ url_for('smart_list_page') }}" class="back-link">&larr; Back to AI Center</a>
+  </div>
+  <div class="sub-detail-title-row">
+    <h2>{{ sub.name }}</h2>
+    <span class="pill-sm pill-smart">AI-Powered</span>
+    {% if sub.is_active %}
+      <span class="sub-status sub-active-badge">Active</span>
+    {% else %}
+      <span class="sub-status sub-inactive-badge">Inactive</span>
+    {% endif %}
+  </div>
+  <p class="auth-subtitle">{{ sub.user_query }}</p>
+</section>
+
+{# ── Section Tabs ────────────────────────────────────────── #}
+<nav class="dash-tabs ai-detail-tabs">
+  <button class="dash-tab active" type="button" data-panel="overview">Overview</button>
+  <button class="dash-tab" type="button" data-panel="analysis">Analysis</button>
+  <button class="dash-tab" type="button" data-panel="history">History</button>
+  <button class="dash-tab" type="button" data-panel="articles">Articles ({{ matched_articles|length }})</button>
+  <button class="dash-tab" type="button" data-panel="settings">Settings</button>
+</nav>
+
+{# ══════════════════════════════════════════════════════════ #}
+{# PANEL: Overview                                            #}
+{# ══════════════════════════════════════════════════════════ #}
+<div class="ai-detail-panel" id="panel-overview">
+  {# ── Actions ──────────────────────────────────────────── #}
+  <div class="smart-actions">
+    <button class="btn btn-accent" id="trigger-analysis-btn" type="button">Run Analysis Now</button>
+    <button class="btn btn-outline-dark" id="trigger-digest-btn" type="button">Generate Digest</button>
+    <button class="btn btn-outline-dark" id="replan-btn" type="button">Re-plan Strategy</button>
+    <span id="action-status" class="action-status"></span>
+  </div>
+
+  {# ── Strategy ─────────────────────────────────────────── #}
+  {% if strategy %}
+  <article class="smart-panel">
+    <h3 class="section-heading">AI Strategy</h3>
+    <div class="strategy-grid">
+      {% if analysis_config %}
+      <div class="strategy-item">
+        <span class="strategy-label">Analysis Mode</span>
+        <span class="pill-sm pill-smart">{{ analysis_config.mode|default('news_monitoring')|replace('_', ' ')|title }}</span>
+      </div>
+      {% if analysis_config.guiding_question %}
+      <div class="strategy-item strategy-wide">
+        <span class="strategy-label">Guiding Question</span>
+        <span>{{ analysis_config.guiding_question }}</span>
+      </div>
+      {% endif %}
+      {% endif %}
+      {% if strategy.entities %}
+      <div class="strategy-item">
+        <span class="strategy-label">Entities</span>
+        <div class="pill-list">
+          {% for e in strategy.entities[:10] %}<span class="pill-sm">{{ e }}</span>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% if strategy.keywords %}
+      <div class="strategy-item">
+        <span class="strategy-label">Keywords</span>
+        <div class="pill-list">
+          {% for k in strategy.keywords[:15] %}<span class="pill-sm">{{ k }}</span>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% if strategy.sources %}
+      <div class="strategy-item">
+        <span class="strategy-label">Priority Sources</span>
+        <div class="pill-list">
+          {% for s in strategy.sources.get('priority_high', []) %}<span class="pill-sm pill-high">{{ s }}</span>{% endfor %}
+          {% for s in strategy.sources.get('priority_medium', [])[:8] %}<span class="pill-sm">{{ s }}</span>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% if analysis_config and analysis_config.output_sections %}
+      <div class="strategy-item strategy-wide">
+        <span class="strategy-label">Output Sections</span>
+        <div class="pill-list">
+          {% for sec in analysis_config.output_sections %}<span class="pill-sm">{{ sec.title }}</span>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </article>
+  {% endif %}
+
+  {# ── Recent Digests ───────────────────────────────────── #}
+  <article class="smart-panel">
+    <h3 class="section-heading">Recent Digests ({{ digests|length }})</h3>
+    {% if digests %}
+    <div class="sub-grid">
+      {% for d in digests %}
+      <a class="sub-card" href="{{ url_for('digest_view_page', digest_id=d.id) }}">
+        <div class="sub-card-head">
+          <h3 class="sub-card-title">{{ d.title[:80] }}{% if d.title|length > 80 %}&hellip;{% endif %}</h3>
+        </div>
+        <div class="sub-meta">
+          <span class="pill-sm">{{ d.article_count }} articles</span>
+          <span class="stamp">{{ d.generated_at.strftime('%b %d, %Y %H:%M') if d.generated_at else '' }}</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">&#x1F4E8;</div>
+      <h2>No digests yet</h2>
+      <p>Click "Generate Digest" or wait for the scheduled pipeline.</p>
+    </div>
+    {% endif %}
+  </article>
+</div>
+
+{# ══════════════════════════════════════════════════════════ #}
+{# PANEL: Analysis                                            #}
+{# ══════════════════════════════════════════════════════════ #}
+<div class="ai-detail-panel" id="panel-analysis" hidden>
+  <h3 class="section-heading">Latest Analysis</h3>
+  {% if analysis_result %}
+  <div class="analysis-card">
+    <div class="analysis-meta">
+      <span class="pill-sm">Confidence: {{ '%.0f'|format((analysis_result.confidence or 0) * 100) }}%</span>
+      <span class="pill-sm">{{ analysis_result.meta.article_count|default(0) }} articles</span>
+      <span class="pill-sm">{{ analysis_result.meta.source_count|default(0) }} sources</span>
+      {% if latest_analysis %}
+      <span class="stamp">{{ latest_analysis.created_at.strftime('%b %d, %Y %H:%M') if latest_analysis.created_at else '' }} UTC</span>
+      {% endif %}
+    </div>
+    {% if analysis_result.sections %}
+    <div class="analysis-sections">
+      {% for key, value in analysis_result.sections.items() %}
+      <div class="analysis-section">
+        <h4>{{ key|replace('_', ' ')|title }}</h4>
+        <div class="analysis-content">
+          {% if value is string %}
+            <p>{{ value }}</p>
+          {% elif value is iterable and value is not mapping %}
+            <ul>
+              {% for item in value %}
+                {% if item is string %}
+                  <li>{{ item }}</li>
+                {% elif item is mapping %}
+                  <li>
+                    {% for ik, iv in item.items() %}
+                      <strong>{{ ik|replace('_', ' ')|title }}:</strong> {{ iv }}{% if not loop.last %} &middot; {% endif %}
+                    {% endfor %}
+                  </li>
+                {% endif %}
+              {% endfor %}
+            </ul>
+          {% elif value is mapping %}
+            <dl class="analysis-dl">
+              {% for dk, dv in value.items() %}
+                <dt>{{ dk|replace('_', ' ')|title }}</dt>
+                <dd>{{ dv }}</dd>
+              {% endfor %}
+            </dl>
+          {% else %}
+            <p>{{ value }}</p>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if analysis_result.tracking_snapshot %}
+    <div class="tracking-snapshot">
+      <h4>Tracking Snapshot</h4>
+      <div class="snapshot-items">
+        {% for dim, val in analysis_result.tracking_snapshot.items() %}
+        <div class="snapshot-item">
+          <span class="snapshot-label">{{ dim|replace('_', ' ')|title }}</span>
+          <span class="snapshot-value">
+            {% if val is number %}{{ '%.2f'|format(val) }}{% else %}{{ val }}{% endif %}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">&#x1F4CA;</div>
+    <h2>No analysis yet</h2>
+    <p>Click "Run Analysis Now" on the Overview tab, or wait for the scheduled pipeline.</p>
+  </div>
+  {% endif %}
+</div>
+
+{# ══════════════════════════════════════════════════════════ #}
+{# PANEL: History                                             #}
+{# ══════════════════════════════════════════════════════════ #}
+<div class="ai-detail-panel" id="panel-history" hidden>
+  <h3 class="section-heading">Assessment History ({{ assessment_history|length }})</h3>
+  {% if assessment_history %}
+  <div class="history-timeline">
+    {% for entry in assessment_history[-10:]|reverse %}
+    <div class="history-entry">
+      <span class="history-time">{{ entry.timestamp[:16]|replace('T', ' ') }}</span>
+      <div class="history-data">
+        {% for dim, val in (entry.tracking_snapshot or {}).items() %}
+        <span class="pill-sm">{{ dim|replace('_', ' ') }}: {% if val is number %}{{ '%.2f'|format(val) }}{% else %}{{ val }}{% endif %}</span>
+        {% endfor %}
+        {% if entry.confidence is not none %}
+        <span class="pill-sm">conf: {{ '%.0f'|format(entry.confidence * 100) }}%</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">&#x1F4C8;</div>
+    <h2>No history yet</h2>
+    <p>Assessment history will accumulate as analyses are run over time.</p>
+  </div>
+  {% endif %}
+</div>
+
+{# ══════════════════════════════════════════════════════════ #}
+{# PANEL: Articles                                            #}
+{# ══════════════════════════════════════════════════════════ #}
+<div class="ai-detail-panel" id="panel-articles" hidden>
+  <h3 class="section-heading">Matched Articles ({{ matched_articles|length }})</h3>
+  <div class="grid">
+    {% for item in matched_articles %}
+      {% set article = item.article %}
+      {% set link = item.link %}
+      {% set slug = article.agency|lower|replace(' ', '-')|replace('.', '')|replace('/', '-') %}
+      <article class="card source-{{ slug }}">
+        <div class="card-head">
+          <span class="pill">{{ article.agency }}</span>
+          {% if link.relevance_score is not none %}
+            <span class="pill-sm">{{ '%.0f'|format(link.relevance_score * 100) }}%</span>
+          {% endif %}
+          {% if link.sentiment %}
+            <span class="pill-sm pill-sentiment-{{ link.sentiment }}">{{ link.sentiment }}</span>
+          {% endif %}
+          <time class="stamp">
+            {{ link.matched_at.strftime('%b %d %H:%M') if link.matched_at else '' }}
+          </time>
+        </div>
+        <h2 class="card-title">
+          <a href="{{ article.url }}" target="_blank" rel="noopener noreferrer">{{ article.title }}</a>
+        </h2>
+        {% if link.ai_summary %}
+          <p class="card-summary">{{ link.ai_summary }}</p>
+        {% elif article.summary %}
+          <p class="card-summary">{{ article.summary[:300] }}{% if article.summary|length > 300 %}&hellip;{% endif %}</p>
+        {% endif %}
+      </article>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">&#x1F50D;</div>
+        <h2>No matched articles yet</h2>
+        <p>Wait for the AI pipeline to process incoming articles.</p>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+{# ══════════════════════════════════════════════════════════ #}
+{# PANEL: Settings                                            #}
+{# ══════════════════════════════════════════════════════════ #}
+<div class="ai-detail-panel" id="panel-settings" hidden>
+  <section class="create-form-card">
+    <h3>Subscription Settings</h3>
+    <form id="edit-form" class="auth-form">
+      <label class="form-group">
+        <span>Name</span>
+        <input class="input-field" type="text" name="name" maxlength="128" required value="{{ sub.name }}">
+      </label>
+      <label class="form-group">
+        <span>Additional Context</span>
+        <textarea class="input-field" name="user_context" rows="3" placeholder="Additional context for the AI...">{{ sub.user_context or '' }}</textarea>
+      </label>
+      <div class="form-row">
+        <label class="form-group">
+          <span>Schedule</span>
+          <select class="input-field" name="digest_schedule">
+            {% for opt in ['hourly', 'daily', 'weekly'] %}
+              <option value="{{ opt }}" {% if sub.digest_schedule == opt %}selected{% endif %}>{{ opt|title }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="form-group">
+          <span>Max Articles</span>
+          <input class="input-field" type="number" name="max_articles_per_digest" value="{{ sub.max_articles_per_digest }}" min="1" max="200">
+        </label>
+      </div>
+      <div class="form-row">
+        <label class="form-group">
+          <span>Relevance Threshold</span>
+          <input class="input-field" type="number" name="notification_threshold" value="{{ sub.notification_threshold }}" min="0" max="1" step="0.05">
+        </label>
+        <label class="form-group smart-toggle-group">
+          <span>Auto-adjust</span>
+          <label class="toggle-label">
+            <input type="checkbox" name="auto_adjust" {% if sub.auto_adjust %}checked{% endif %}>
+            <span class="toggle-text">AI refines sources over time</span>
+          </label>
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-accent" type="submit">Save Changes</button>
+        {% if sub.is_active %}
+          <button class="btn btn-danger" type="button" id="deactivate-btn">Deactivate</button>
+        {% endif %}
+      </div>
+    </form>
+    <p id="edit-error" class="form-error" hidden></p>
+    <p id="edit-success" class="form-success" hidden></p>
+  </section>
+
+  <section class="create-form-card" style="margin-top:1rem">
+    <h3>Feedback</h3>
+    <p class="auth-subtitle">Tell the AI what's irrelevant or missing so it can adjust its strategy.</p>
+    <form id="feedback-form" class="auth-form">
+      <label class="form-group">
+        <span>Your Feedback</span>
+        <textarea class="input-field" name="feedback" rows="3" required
+          placeholder="e.g. Too many articles about domestic politics, I only care about foreign policy signals."></textarea>
+      </label>
+      <div class="form-actions">
+        <button class="btn btn-outline-dark" type="submit" id="feedback-submit">Submit Feedback</button>
+      </div>
+    </form>
+    <p id="feedback-status" class="form-success" hidden></p>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  const SUB_ID = {{ sub.id }};
+  const actionStatus = document.getElementById('action-status');
+
+  function showStatus(msg, ok) {
+    actionStatus.textContent = msg;
+    actionStatus.className = 'action-status ' + (ok ? 'status-ok' : 'status-err');
+    setTimeout(() => { actionStatus.textContent = ''; }, 5000);
+  }
+
+  /* ── Tab switching ───────────────────────────────────── */
+  const tabs = document.querySelectorAll('.ai-detail-tabs .dash-tab');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelectorAll('.ai-detail-panel').forEach(p => p.hidden = true);
+      document.getElementById('panel-' + tab.dataset.panel).hidden = false;
+    });
+  });
+
+  /* ── Edit form ───────────────────────────────────────── */
+  const editForm = document.getElementById('edit-form');
+  const errorEl = document.getElementById('edit-error');
+  const successEl = document.getElementById('edit-success');
+
+  editForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorEl.hidden = true;
+    successEl.hidden = true;
+    const fd = new FormData(editForm);
+    const payload = {
+      name: String(fd.get('name') || '').trim(),
+      user_context: String(fd.get('user_context') || '').trim() || null,
+      digest_schedule: String(fd.get('digest_schedule') || 'daily'),
+      max_articles_per_digest: parseInt(String(fd.get('max_articles_per_digest') || '20'), 10),
+      notification_threshold: parseFloat(String(fd.get('notification_threshold') || '0.7')),
+      auto_adjust: !!fd.get('auto_adjust'),
+    };
+    try {
+      const res = await fetch(`/api/smart-subscriptions/${SUB_ID}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(typeof body.detail === 'string' ? body.detail : 'Update failed');
+      }
+      successEl.textContent = 'Settings saved.';
+      successEl.hidden = false;
+    } catch (err) {
+      errorEl.textContent = err instanceof Error ? err.message : 'Update failed';
+      errorEl.hidden = false;
+    }
+  });
+
+  /* ── Replan ──────────────────────────────────────────── */
+  document.getElementById('replan-btn')?.addEventListener('click', async function() {
+    if (!confirm('Re-plan the AI strategy? This will re-analyze your query and update source priorities.')) return;
+    this.disabled = true;
+    this.textContent = 'Re-planning...';
+    try {
+      const res = await fetch(`/api/smart-subscriptions/${SUB_ID}/replan`, { method: 'POST' });
+      if (!res.ok) throw new Error('Re-plan failed');
+      window.location.reload();
+    } catch (err) {
+      showStatus(err instanceof Error ? err.message : 'Failed', false);
+      this.disabled = false;
+      this.textContent = 'Re-plan Strategy';
+    }
+  });
+
+  /* ── Deactivate ──────────────────────────────────────── */
+  document.getElementById('deactivate-btn')?.addEventListener('click', async () => {
+    if (!confirm('Deactivate this smart subscription?')) return;
+    try {
+      const res = await fetch(`/api/smart-subscriptions/${SUB_ID}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Failed');
+      window.location.href = '/smart';
+    } catch (err) {
+      errorEl.textContent = err instanceof Error ? err.message : 'Deactivation failed';
+      errorEl.hidden = false;
+    }
+  });
+
+  /* ── Trigger analysis ────────────────────────────────── */
+  document.getElementById('trigger-analysis-btn')?.addEventListener('click', async function() {
+    this.disabled = true;
+    this.textContent = 'Running analysis...';
+    try {
+      const res = await fetch(`/api/smart-subscriptions/${SUB_ID}/analysis`, { method: 'POST' });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(typeof body.detail === 'string' ? body.detail : 'Analysis failed');
+      }
+      showStatus('Analysis complete!', true);
+      setTimeout(() => window.location.reload(), 1000);
+    } catch (err) {
+      showStatus(err instanceof Error ? err.message : 'Failed', false);
+      this.disabled = false;
+      this.textContent = 'Run Analysis Now';
+    }
+  });
+
+  /* ── Trigger digest ──────────────────────────────────── */
+  document.getElementById('trigger-digest-btn')?.addEventListener('click', async function() {
+    this.disabled = true;
+    this.textContent = 'Generating digest...';
+    try {
+      const res = await fetch(`/api/smart-subscriptions/${SUB_ID}/digest`, { method: 'POST' });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(typeof body.detail === 'string' ? body.detail : 'Digest generation failed');
+      }
+      showStatus('Digest generated!', true);
+      setTimeout(() => window.location.reload(), 1000);
+    } catch (err) {
+      showStatus(err instanceof Error ? err.message : 'Failed', false);
+      this.disabled = false;
+      this.textContent = 'Generate Digest';
+    }
+  });
+
+  /* ── Feedback ────────────────────────────────────────── */
+  const feedbackForm = document.getElementById('feedback-form');
+  const feedbackStatus = document.getElementById('feedback-status');
+
+  feedbackForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(feedbackForm);
+    const feedback = String(fd.get('feedback') || '').trim();
+    if (!feedback) return;
+    const submitBtn = document.getElementById('feedback-submit');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting...';
+    try {
+      const res = await fetch(`/api/smart-subscriptions/${SUB_ID}/feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ feedback }),
+      });
+      if (!res.ok) throw new Error('Feedback submission failed');
+      feedbackStatus.textContent = 'Feedback submitted. AI will adjust the strategy.';
+      feedbackStatus.hidden = false;
+      feedbackForm.reset();
+    } catch (err) {
+      feedbackStatus.textContent = err instanceof Error ? err.message : 'Failed';
+      feedbackStatus.className = 'form-error';
+      feedbackStatus.hidden = false;
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Submit Feedback';
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -30,10 +30,6 @@
     <button id="sync-sources-btn" class="btn btn-sm btn-accent">
       {{ t.admin.sources.sync }}
     </button>
-    <select id="lang-switcher" class="search-select">
-      <option value="en" {% if lang == 'en' %}selected{% endif %}>English</option>
-      <option value="zh" {% if lang == 'zh' %}selected{% endif %}>中文</option>
-    </select>
   </div>
 </div>
 
@@ -90,11 +86,7 @@
         <td><span class="badge">{{ source.platform }}</span></td>
         <td><code>{{ source.name }}</code></td>
         <td>
-          {% if lang == 'zh' and source.display_name_zh %}
-          {{ source.display_name_zh }}
-          {% else %}
           {{ source.display_name }}
-          {% endif %}
         </td>
         <td>{{ source.category }}</td>
         <td class="cell-actions">
@@ -150,11 +142,7 @@
         <td><span class="badge">{{ source.platform }}</span></td>
         <td><code>{{ source.name }}</code></td>
         <td>
-          {% if lang == 'zh' and source.display_name_zh %}
-          {{ source.display_name_zh }}
-          {% else %}
           {{ source.display_name }}
-          {% endif %}
         </td>
         <td>{{ source.category }}</td>
         <td class="cell-actions">
@@ -178,12 +166,6 @@
 </div>
 
 <script>
-// Language switcher
-document.getElementById('lang-switcher').addEventListener('change', function(e) {
-  const lang = e.target.value;
-  window.location.href = '{{ url_for("admin_source_registry") }}?lang=' + lang;
-});
-
 // Sync sources
 document.getElementById('sync-sources-btn').addEventListener('click', async function() {
   const btn = this;

@@ -5,77 +5,91 @@
 {% block content %}
 <section class="dashboard-header">
   <h2>My Subscriptions</h2>
-  <p class="auth-subtitle">Manage your topic subscriptions and monitor matching articles.</p>
-  <button class="btn btn-accent" id="new-sub-btn" type="button">+ New Subscription</button>
+  <p class="auth-subtitle">Manage your keyword-based topic subscriptions.</p>
 </section>
 
-{# ── Quick-create form (hidden by default) ──────────────────── #}
-<section class="create-form-card" id="create-form-section" hidden>
-  <h3>Create Subscription</h3>
-  <form id="create-sub-form" class="auth-form">
-    <label class="form-group">
-      <span>Name</span>
-      <input class="input-field" type="text" name="name" maxlength="128" required placeholder="e.g. AI Industry News">
-    </label>
-    <label class="form-group">
-      <span>Keywords (comma-separated)</span>
-      <input class="input-field" type="text" name="query_keywords" placeholder="e.g. artificial intelligence, machine learning, LLM">
-    </label>
-    <label class="form-group">
-      <span>AI Prompt (natural language instruction)</span>
-      <textarea class="input-field" name="query_prompt" rows="3" placeholder="e.g. Find articles about breakthroughs in AI and their impact on business"></textarea>
-    </label>
-    <div class="form-row">
-      <label class="form-group">
-        <span>Schedule</span>
-        <select class="input-field" name="digest_schedule">
-          <option value="realtime">Realtime</option>
-          <option value="hourly">Hourly</option>
-          <option value="daily" selected>Daily</option>
-          <option value="weekly">Weekly</option>
-        </select>
-      </label>
-      <label class="form-group">
-        <span>Max Articles</span>
-        <input class="input-field" type="number" name="max_articles" value="20" min="1" max="200">
-      </label>
-    </div>
-    <div class="form-actions">
-      <button class="btn btn-accent" type="submit">Create</button>
-      <button class="btn btn-outline-dark" type="button" id="cancel-create-btn">Cancel</button>
-    </div>
-  </form>
-  <p id="create-error" class="form-error" hidden></p>
-</section>
-
-{# ── Subscription list ──────────────────────────────────────── #}
-<section class="sub-grid">
-  {% for sub in subscriptions %}
-  <a class="sub-card {% if not sub.is_active %}sub-inactive{% endif %}" href="{{ url_for('subscription_detail_page', subscription_id=sub.id) }}">
-    <div class="sub-card-head">
-      <h3 class="sub-card-title">{{ sub.name }}</h3>
-      {% if sub.is_active %}
-        <span class="sub-status sub-active-badge">Active</span>
-      {% else %}
-        <span class="sub-status sub-inactive-badge">Inactive</span>
-      {% endif %}
-    </div>
-    {% if sub.query_keywords %}
-      <p class="sub-keywords">{{ sub.query_keywords }}</p>
-    {% endif %}
-    <div class="sub-meta">
-      <span class="pill-sm">{{ sub.digest_schedule }}</span>
-      <span class="pill-sm">max {{ sub.max_articles }}</span>
-    </div>
-  </a>
-  {% else %}
-  <div class="empty-state">
-    <div class="empty-icon">&#x1F4CB;</div>
-    <h2>No subscriptions yet</h2>
-    <p>Create your first subscription to start monitoring topics.</p>
+{# ── AI Center entry card ────────────────────────────────── #}
+<section class="create-form-card ai-entry-card">
+  <h3>AI Smart Subscriptions</h3>
+  <p class="auth-subtitle">AI-driven monitors with automatic source planning, trend analysis, and digest generation.</p>
+  <div class="form-actions">
+    <a class="btn btn-accent" href="{{ url_for('smart_list_page') }}">Open AI Center</a>
+    <a class="btn btn-outline-dark" href="{{ url_for('smart_create_page') }}">+ New Smart Subscription</a>
   </div>
-  {% endfor %}
 </section>
+
+{# ── Subscription management ─────────────────────────────── #}
+<div>
+  <button class="btn btn-accent" id="new-sub-btn" type="button">+ New Subscription</button>
+
+  {# ── Quick-create form ───────────────────────────────── #}
+  <section class="create-form-card" id="create-form-section" hidden>
+    <h3>Create Subscription</h3>
+    <form id="create-sub-form" class="auth-form">
+      <label class="form-group">
+        <span>Name</span>
+        <input class="input-field" type="text" name="name" maxlength="128" required placeholder="e.g. AI Industry News">
+      </label>
+      <label class="form-group">
+        <span>Keywords (comma-separated)</span>
+        <input class="input-field" type="text" name="query_keywords" placeholder="e.g. artificial intelligence, machine learning, LLM">
+      </label>
+      <label class="form-group">
+        <span>AI Prompt (natural language instruction)</span>
+        <textarea class="input-field" name="query_prompt" rows="3" placeholder="e.g. Find articles about breakthroughs in AI and their impact on business"></textarea>
+      </label>
+      <div class="form-row">
+        <label class="form-group">
+          <span>Schedule</span>
+          <select class="input-field" name="digest_schedule">
+            <option value="realtime">Realtime</option>
+            <option value="hourly">Hourly</option>
+            <option value="daily" selected>Daily</option>
+            <option value="weekly">Weekly</option>
+          </select>
+        </label>
+        <label class="form-group">
+          <span>Max Articles</span>
+          <input class="input-field" type="number" name="max_articles" value="20" min="1" max="200">
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-accent" type="submit">Create</button>
+        <button class="btn btn-outline-dark" type="button" id="cancel-create-btn">Cancel</button>
+      </div>
+    </form>
+    <p id="create-error" class="form-error" hidden></p>
+  </section>
+
+  {# ── Subscription list ───────────────────────────────── #}
+  <section class="sub-grid">
+    {% for sub in subscriptions %}
+    <a class="sub-card {% if not sub.is_active %}sub-inactive{% endif %}" href="{{ url_for('subscription_detail_page', subscription_id=sub.id) }}">
+      <div class="sub-card-head">
+        <h3 class="sub-card-title">{{ sub.name }}</h3>
+        {% if sub.is_active %}
+          <span class="sub-status sub-active-badge">Active</span>
+        {% else %}
+          <span class="sub-status sub-inactive-badge">Inactive</span>
+        {% endif %}
+      </div>
+      {% if sub.query_keywords %}
+        <p class="sub-keywords">{{ sub.query_keywords }}</p>
+      {% endif %}
+      <div class="sub-meta">
+        <span class="pill-sm">{{ sub.digest_schedule }}</span>
+        <span class="pill-sm">max {{ sub.max_articles }}</span>
+      </div>
+    </a>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">&#x1F4CB;</div>
+      <h2>No subscriptions yet</h2>
+      <p>Create your first subscription to start monitoring topics.</p>
+    </div>
+    {% endfor %}
+  </section>
+</div>
 {% endblock %}
 
 {% block scripts %}
